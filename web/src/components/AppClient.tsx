@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   CONTRIBUTION_FORM_URL,
   CONTRIBUTIONS_URL,
@@ -11,15 +12,21 @@ import {
   SITE_URL,
 } from "@/lib/repo";
 import { SOURCE_LABEL, STATUS_LABEL, type HelpRequest, type RequestStatus } from "@/lib/types";
+import { OFFICIAL_GROUPS } from "@/lib/groups";
 import { Avatar, Icon } from "./Icon";
+import { JoinGroups } from "./JoinGroups";
+import { ClaimSlots } from "./ClaimSlots";
 import { timeAgo } from "./time";
 
-type Route = { page: "home" } | { page: "detail"; id: string };
+const CommentMarkdown = dynamic(() => import("./CommentMarkdown"));
+
+type Route = { page: "home" } | { page: "detail"; id: string } | { page: "join" };
 
 function parseHash(hash: string): Route {
   const h = hash.replace(/^#/, "");
-  const m = h.match(/^a\/(gh-\d+|site-\d+)$/);
+  const m = h.match(/^a\/((?:gh|site)-[1-9]\d*)$/);
   if (m) return { page: "detail", id: m[1] };
+  if (h === "join") return { page: "join" };
   return { page: "home" };
 }
 
@@ -116,6 +123,9 @@ export function AppClient() {
 
   useEffect(() => {
     void refresh();
+    const onReturn = () => { if (!document.hidden) void refresh(); };
+    document.addEventListener("visibilitychange", onReturn);
+    return () => document.removeEventListener("visibilitychange", onReturn);
   }, [refresh]);
 
   const visible = useMemo(() => {
@@ -219,12 +229,14 @@ export function AppClient() {
 
               <p className="wall-note" id="wall-note">
                 求助来自主仓库 <a className="text-link" {...ext(MAIN_REPO_URL)}>{MAIN_REPO}</a> 的 <code>[求助]</code> Issue
-                {meta.siteCount > 0 ? `，另有 ${meta.siteCount} 条站内早期登记` : ""}。认领、评论、更新进度请点进原帖。
+                {meta.siteCount > 0 ? `，另有 ${meta.siteCount} 条站内早期登记` : ""}。先看名额和分工，在原帖评论首行写 <code>/认领</code>，名单确认后再开工。
               </p>
 
               {meta.sourceError ? (
                 <div className="panel wall-alert" role="status">
-                  求助列表未能完整加载。请稍后刷新，或
+                  {meta.sourceError === "RATE_LIMITED"
+                    ? "暂时触发了 GitHub 匿名访问频率限制，求助列表可能未能完整更新。请稍后刷新，或"
+                    : "求助列表未能完整加载。请稍后刷新，或"}
                   <a className="text-link" {...ext(`${MAIN_REPO_URL}/issues`)}>直接查看主仓库</a>。
                 </div>
               ) : null}
@@ -252,6 +264,7 @@ export function AppClient() {
                       </p>
                       {item.title ? <p className="card-title od-clamp-2">{item.title}</p> : null}
                       <p className="request od-clamp-2">{item.summary}</p>
+                      <ClaimSlots item={item} />
                       <div className="card-foot">
                         <span className="by">
                           <Avatar login={item.author} image={item.authorImage} />
@@ -321,6 +334,14 @@ export function AppClient() {
                     <span className="source-desc">你正在看的这个网站 · 代码在主仓库 web/ 目录</span>
                   </p>
                   <p className="source-line">
+                    <span className="source-tag secondary">群聊</span>
+                    <a className="source-repo" href="#join" onClick={(e) => { e.preventDefault(); go("join"); }}>
+                      加入算力下乡服务区
+                      <Icon name="arrow" size={15} />
+                    </a>
+                    <span className="source-desc">{"官方" + OFFICIAL_GROUPS.map((g) => g.platform + "群").join(" · ") + " · 扫码或搜群号"}</span>
+                  </p>
+                  <p className="source-line">
                     <span className="source-tag secondary">贡献</span>
                     <a className="source-repo" {...ext(CONTRIBUTION_FORM_URL)}>
                       登记贡献
@@ -345,6 +366,8 @@ export function AppClient() {
               </div>
             </section>
           </div>
+        ) : route.page === "join" ? (
+          <JoinGroups onBack={() => go("home")} />
         ) : (
           <Detail key={route.page === "detail" ? route.id : ""} id={route.page === "detail" ? route.id : ""} listItem={requests.find((r) => r.id === (route.page === "detail" ? route.id : "")) ?? null} onBack={() => go("home")} />
         )}
@@ -358,30 +381,88 @@ export function AppClient() {
 /* ────────────────────────────── 详情 + 原帖评论（只读） ────────────────────────────── */
 
 function Detail({ id, listItem, onBack }: { id: string; listItem: HelpRequest | null; onBack: () => void }) {
+  const listItemRef = useRef(listItem);
+  listItemRef.current = listItem;
+
   const [item, setItem] = useState<HelpRequest | null>(
-    listItem && (listItem.source === "site" || listItem.comments.length > 0) ? listItem : null,
+    listItem && listItem.source === "site" ? listItem : null,
   );
-  const [loading, setLoading] = useState(!listItem || listItem.source === "github");
-  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(!(listItem && listItem.source === "site"));
+  const [error, setError] = useState<{ code: string; message: string } | null>(null);
   const [commentPage, setCommentPage] = useState(1);
+  const [revision, setRevision] = useState(0);
+  useEffect(() => {
+    if (!id.startsWith("gh-")) return;
+    const onReturn = () => { if (!document.hidden) setRevision(n => n + 1); };
+    document.addEventListener("visibilitychange", onReturn);
+    return () => document.removeEventListener("visibilitychange", onReturn);
+  }, [id]);
+
+  // 直接打开 #a/site-<id> 时，若首页列表先返回，立即可用并解除加载态
+  useEffect(() => {
+    if (listItem && listItem.source === "site" && !item) {
+      setItem(listItem);
+      setError(null);
+      setLoading(false);
+    }
+  }, [listItem, item]);
 
   useEffect(() => {
     let cancelled = false;
     // 主仓库 Issue 的评论只在详情页拉；站内登记列表里已带全量评论
-    if (listItem && listItem.source === "site") return;
+    if (listItemRef.current && listItemRef.current.source === "site") return;
     setLoading(true);
+    setError(null);
     fetch(`/api/requests/${id}`, { cache: "no-store" })
       .then(async (r) => {
-        const j = await r.json();
+        let j: { request?: HelpRequest; error?: string } = {};
+        try {
+          j = (await r.json()) as { request?: HelpRequest; error?: string };
+        } catch {
+          // 网关返回非 JSON 错误页时按状态码兜底
+        }
         if (cancelled) return;
         if (!r.ok) {
-          setError(j.error === "NOT_FOUND" ? "这条求助不存在，或者已经从主仓库删掉了。" : "加载失败，请稍后重试。");
+          const code = j.error ?? `HTTP_${r.status}`;
+          if (code !== "NOT_FOUND" && code !== "BAD_ID" && listItemRef.current) {
+            setItem(
+              listItemRef.current.source === "github"
+                ? { ...listItemRef.current, commentsIncomplete: true }
+                : listItemRef.current,
+            );
+            return;
+          }
+          setItem(null);
+          setError({
+            code,
+            message:
+              code === "NOT_FOUND" || code === "BAD_ID"
+                ? "这条求助不存在，或者已经从主仓库删掉了。"
+                : code === "RATE_LIMITED"
+                  ? "暂时触发了 GitHub 匿名访问频率限制，请稍后重试。"
+                  : "加载失败，请稍后重试。",
+          });
           return;
         }
-        setItem(j.request as HelpRequest);
+        if (j.request) {
+          setItem(j.request);
+        } else {
+          setItem(null);
+          setError({ code: "INVALID_RESPONSE", message: "加载失败，请稍后重试。" });
+        }
       })
       .catch(() => {
-        if (!cancelled) setError("网络错误，请稍后重试。");
+        if (cancelled) return;
+        if (listItemRef.current) {
+          setItem(
+            listItemRef.current.source === "github"
+              ? { ...listItemRef.current, commentsIncomplete: true }
+              : listItemRef.current,
+          );
+          return;
+        }
+        setItem(null);
+        setError({ code: "NETWORK", message: "网络错误，请稍后重试。" });
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -389,7 +470,7 @@ function Detail({ id, listItem, onBack }: { id: string; listItem: HelpRequest | 
     return () => {
       cancelled = true;
     };
-  }, [id, listItem]);
+  }, [id, revision]);
 
   if (loading && !item) {
     return (
@@ -401,10 +482,22 @@ function Detail({ id, listItem, onBack }: { id: string; listItem: HelpRequest | 
   }
 
   if (!item) {
+    const ghMatch = id.match(/^gh-([1-9]\d*)$/);
+    const directIssueUrl =
+      ghMatch && error?.code !== "NOT_FOUND" && error?.code !== "BAD_ID"
+        ? `${MAIN_REPO_URL}/issues/${ghMatch[1]}`
+        : null;
     return (
       <section className="wrap subpage" id="detail" aria-label="求助详情">
         <BackLink onBack={onBack} />
-        <div className="panel empty">{error ?? "找不到这条求助。"}</div>
+        <div className="panel empty">
+          <p>{error?.message ?? "找不到这条求助。"}</p>
+          {directIssueUrl ? (
+            <a className="text-link" {...ext(directIssueUrl)}>
+              直接去 GitHub 查看原帖 #{ghMatch?.[1]}
+            </a>
+          ) : null}
+        </div>
       </section>
     );
   }
@@ -471,13 +564,20 @@ function Detail({ id, listItem, onBack }: { id: string; listItem: HelpRequest | 
         </div>
 
         {isGithub && item.issueUrl ? (
-          <div className="detail-cta">
-            <a className="btn primary" {...ext(item.issueUrl)}>
-              <img src="/images/github.svg" alt="" width="18" height="18" />
-              去原帖认领 / 评论 / 更新进度
-            </a>
-            <p className="hint">认领、评论和进度更新都在主仓库的原帖里完成，记得先在那里说一声「我来看看」。</p>
-          </div>
+          <>
+            <ClaimSlots item={item} detail />
+            <div className="detail-cta claim-actions">
+              <a className="btn primary" {...ext(item.issueUrl)}>
+                <img src="/images/github.svg" alt="" width="18" height="18" />
+                去原帖评论 / 更新进度
+              </a>
+              {item.status !== "closed" && (
+                <button type="button" className="btn outline" disabled={loading} onClick={() => setRevision(n => n + 1)}>
+                  {loading ? "核对中…" : "刷新名额"}
+                </button>
+              )}
+            </div>
+          </>
         ) : (
           <div className="detail-cta">
             <p className="hint">
@@ -492,7 +592,7 @@ function Detail({ id, listItem, onBack }: { id: string; listItem: HelpRequest | 
           {isGithub ? "原帖评论" : "评论"} <span>{item.commentCount}</span>
         </h2>
         {isGithub ? (
-          <p className="conv-note">以下评论读取自主仓库原帖，只读展示。回复、认领请点上面的按钮去 GitHub 原帖。</p>
+          <p className="conv-note">以下评论读取自主仓库原帖，只读展示。请到 GitHub 原帖回复。</p>
         ) : (
           <p className="conv-note">这条记录是网站早期的站内登记，评论只读展示。</p>
         )}
@@ -516,7 +616,7 @@ function Detail({ id, listItem, onBack }: { id: string; listItem: HelpRequest | 
                         {ta.text}
                       </time>
                     </div>
-                    <p>{c.text}</p>
+                    {isGithub ? <CommentMarkdown text={c.text} /> : <p>{c.text}</p>}
                   </div>
                 </li>
               );

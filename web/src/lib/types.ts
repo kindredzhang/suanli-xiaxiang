@@ -32,6 +32,11 @@ export interface RequestComment {
 }
 
 export interface HelpRequest {
+  /** 主仓库确认的有效名额。没有数据时不得当成无人认领。 */
+  claims?: {
+    limit: number;
+    holders: Array<{ login: string; comment: number; expires: string }>;
+  };
   /** 统一 id：主仓库 Issue 用 `gh-<编号>`，站内登记用 `site-<id>` */
   id: string;
   source: RequestSource;

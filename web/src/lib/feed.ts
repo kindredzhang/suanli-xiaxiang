@@ -5,6 +5,7 @@
 import { commentToRequestComment, fetchIssue, fetchIssueComments, issueToRequest, listGithubRequests } from "./github-issues";
 import { getSiteRequest, listSiteRequests } from "./requests";
 import type { HelpRequest } from "./types";
+import { attachClaims } from "./claims";
 
 export interface FeedResult {
   requests: HelpRequest[];
@@ -26,6 +27,7 @@ export async function listFeed(): Promise<FeedResult> {
     listSiteRequests().catch(() => [] as HelpRequest[]),
   ]);
   const requests = [...gh.requests, ...site].sort(byNewest);
+  if (gh.ok) await attachClaims(gh.requests);
   return {
     requests,
     sourceError: gh.ok ? null : (gh.error ?? "UNKNOWN"),
@@ -34,22 +36,41 @@ export async function listFeed(): Promise<FeedResult> {
   };
 }
 
-/** 单条详情。主仓库 Issue 会顺带拉一级评论 */
-export async function getFeedItem(id: string): Promise<HelpRequest | null> {
-  const gh = id.match(/^gh-(\d+)$/);
+export type FeedItemResult =
+  | { ok: true; request: HelpRequest }
+  | { ok: false; error: string };
+
+/** 单条详情。主仓库 Issue 会顺带拉一级评论；区分不存在与上游限流/网络失败 */
+export async function getFeedItem(id: string): Promise<FeedItemResult> {
+  const gh = id.match(/^gh-([1-9]\d*)$/);
   if (gh) {
     const number = Number(gh[1]);
+    if (!Number.isSafeInteger(number)) return { ok: false, error: "BAD_ID" };
     const res = await fetchIssue(number);
-    if (!res.ok || !res.issue) return null;
+    if (!res.ok || !res.issue) return { ok: false, error: res.error ?? "UNKNOWN" };
     const cs = await fetchIssueComments(number);
     const item = issueToRequest(res.issue, cs.comments.map(commentToRequestComment));
     if (!cs.ok) {
       item.commentsIncomplete = true;
       item.commentCount = Math.max(item.commentCount, res.issue.comments);
+    } else if (cs.comments.length === res.issue.comments) {
+      await attachClaims([item], true);
     }
-    return item;
+    return { ok: true, request: item };
   }
-  const site = id.match(/^site-(\d+)$/);
-  if (site) return getSiteRequest(Number(site[1])).catch(() => null);
-  return null;
+  const site = id.match(/^site-([1-9]\d*)$/);
+  if (site) {
+    const num = Number(site[1]);
+    if (!Number.isSafeInteger(num)) return { ok: false, error: "BAD_ID" };
+    try {
+      const item = await getSiteRequest(num);
+      return item ? { ok: true, request: item } : { ok: false, error: "NOT_FOUND" };
+    } catch (e) {
+      if (e instanceof Error && e.message === "DATABASE_URL is not set") {
+        return { ok: false, error: "NOT_FOUND" };
+      }
+      return { ok: false, error: "DB_ERROR" };
+    }
+  }
+  return { ok: false, error: "BAD_ID" };
 }

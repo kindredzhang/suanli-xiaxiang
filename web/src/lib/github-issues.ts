@@ -11,6 +11,23 @@ const API = "https://api.github.com";
 /** 列表缓存 60 秒，避免每次请求都打到 GitHub（也省匿名配额） */
 const LIST_TTL_MS = 60_000;
 const COMMENTS_TTL_MS = 60_000;
+// 从上次完整读取算起，仅在短暂故障时允许回退，避免长期展示已经删除的记录。
+const MAX_CACHE_AGE_MS = 5 * 60_000;
+const FETCH_TIMEOUT_MS = 10_000;
+
+const GITHUB_RESERVED_OWNERS = new Set([
+  "about", "apps", "codespaces", "collections", "enterprise", "events", "explore",
+  "features", "gist", "issues", "login", "marketplace", "new", "notifications",
+  "orgs", "pricing", "pulls", "search", "settings", "signup", "sponsors", "topics",
+  "trending", "users",
+]);
+
+const HELP_TEMPLATE_HEADINGS = [
+  "项目或原 Issue 链接",
+  "你卡在哪里",
+  "复现步骤",
+  "希望得到什么帮助",
+];
 
 export interface GhIssueRaw {
   number: number;
@@ -61,36 +78,108 @@ function cleanSection(text: string): string {
   return t;
 }
 
-/** 把 `### 标题` 分段的 Issue 正文拆成 { 标题: 内容 } */
+function httpError(status: number): string {
+  if (status === 403 || status === 429) return "RATE_LIMITED";
+  if (status === 404 || status === 410) return "NOT_FOUND";
+  return `HTTP ${status}`;
+}
+
+function isTemplateHeading(heading: string): boolean {
+  return HELP_TEMPLATE_HEADINGS.some((prefix) => heading.startsWith(prefix));
+}
+
+/** 把 `### 标题` 分段的 Issue 正文拆成 { 标题: 内容 }，跳过围栏代码块里的 `###` 注释 */
 export function splitSections(body: string): Array<{ heading: string; content: string }> {
   const out: Array<{ heading: string; content: string }> = [];
   let cur: { heading: string; lines: string[] } | null = null;
-  for (const line of body.replace(/\r\n/g, "\n").split("\n")) {
+  let fence: { char: string; len: number } | null = null;
+  for (const line of body.replace(/\r\n?/g, "\n").split("\n")) {
     const m = line.match(/^###\s+(.+?)\s*$/);
-    if (m) {
+    if (m && (!fence || isTemplateHeading(m[1]))) {
+      fence = null;
       if (cur) out.push({ heading: cur.heading, content: cur.lines.join("\n").trim() });
       cur = { heading: m[1], lines: [] };
-    } else if (cur) {
-      cur.lines.push(line);
+      continue;
     }
+    if (fence) {
+      const close = line.match(/^\s{0,3}(`{3,}|~{3,})\s*$/);
+      if (close && close[1][0] === fence.char && close[1].length >= fence.len) fence = null;
+    } else {
+      const open = line.match(/^\s{0,3}(`{3,}|~{3,})(.*)$/);
+      if (open && (open[1][0] === "~" || !open[2].includes("`"))) {
+        fence = { char: open[1][0], len: open[1].length };
+      }
+    }
+    if (cur) cur.lines.push(line);
   }
   if (cur) out.push({ heading: cur.heading, content: cur.lines.join("\n").trim() });
   return out;
 }
 
+interface ExtractedGithubLink {
+  url: string;
+  repo: string;
+}
+
+function extractGithubLinks(text: string): ExtractedGithubLink[] {
+  const matches = text.match(/https?:\/\/(?:www\.)?github\.com\/[^\s)）\]>'"`”’】》]+/gi);
+  if (!matches) return [];
+  const out: ExtractedGithubLink[] = [];
+  for (const raw of matches) {
+    const cleaned = raw.replace(/[.,;!?。，、；：！？]+$/, "").replace(/#$/, "");
+    let parsed: URL;
+    try {
+      parsed = new URL(cleaned);
+    } catch {
+      continue;
+    }
+    if (!["http:", "https:"].includes(parsed.protocol)) continue;
+    if (!/^(?:www\.)?github\.com$/i.test(parsed.hostname)) continue;
+    const segs = parsed.pathname.split("/").filter(Boolean);
+    if (segs.length < 2) continue;
+    if (GITHUB_RESERVED_OWNERS.has(segs[0].toLowerCase())) continue;
+    const repo = parseProject(`${segs[0]}/${segs[1]}`);
+    if (!repo.includes("/")) continue;
+    out.push({ url: cleaned, repo });
+  }
+  return out;
+}
+
 export function parseHelpBody(body: string | null): ParsedHelpBody {
-  const sections = splitSections(body ?? "");
+  const rawBody = body ?? "";
+  const sections = splitSections(rawBody);
   const pick = (prefix: string) => cleanSection(sections.find((s) => s.heading.startsWith(prefix))?.content ?? "");
   const projectField = pick("项目或原 Issue 链接");
-  const m = projectField.match(/https?:\/\/github\.com\/[^\s)）\]>]+/i) ?? (body ?? "").match(/https?:\/\/github\.com\/[^\s)）\]>]+/i);
-  const projectUrl = m ? m[0].replace(/[.,;。，]+$/, "") : null;
-  // 项目字段里可能是 owner/repo 纯文本，也可能是一句话；能解析出仓库就取 owner/repo
-  const project = projectUrl ? parseProject(projectUrl.split("/issues/")[0].split("#")[0]) : parseProject(projectField);
-  const repo = project.includes("/") ? project : "";
+
+  const fieldLinks = extractGithubLinks(projectField);
+  let selected: ExtractedGithubLink | null = fieldLinks[0] ?? null;
+  let repo = selected?.repo ?? "";
+
+  // 项目字段若直接写了 owner/repo 纯文本（或反引号包裹），优先采信，不被正文里的其他链接覆盖
+  if (!selected && projectField) {
+    const plain = parseProject(projectField.replace(/^`+|`+$/g, ""));
+    if (plain.includes("/")) repo = plain;
+  }
+
+  // 项目字段未解析出仓库时，才从正文兜底提取，并跳过主仓库自身链接
+  if (!selected && !repo) {
+    const bodyLink = extractGithubLinks(rawBody).find(
+      (link) => link.repo.toLowerCase() !== MAIN_REPO.toLowerCase(),
+    );
+    if (bodyLink) {
+      selected = bodyLink;
+      repo = bodyLink.repo;
+    }
+  }
+
+  const projectUrl =
+    selected && selected.url.replace(/\/+$/, "").toLowerCase() !== MAIN_REPO_URL.toLowerCase()
+      ? selected.url
+      : null;
   const problem = pick("你卡在哪里");
   const repro = pick("复现步骤");
   const goal = pick("希望得到什么帮助");
-  return { projectUrl: projectUrl && projectUrl.toLowerCase() !== MAIN_REPO_URL ? projectUrl : null, repo, problem, repro, goal };
+  return { projectUrl, repo, problem, repro, goal };
 }
 
 export function cleanIssueTitle(title: string): string {
@@ -106,7 +195,7 @@ export function githubStatus(issue: { state: string }): RequestStatus {
   return issue.state === "closed" ? "closed" : "open";
 }
 
-export function issueToRequest(issue: GhIssueRaw, comments: HelpRequest["comments"] = []): HelpRequest {
+export function issueToRequest(issue: GhIssueRaw, comments?: HelpRequest["comments"]): HelpRequest {
   const parsed = parseHelpBody(issue.body);
   const title = cleanIssueTitle(issue.title);
   const summary = parsed.problem || title;
@@ -126,8 +215,8 @@ export function issueToRequest(issue: GhIssueRaw, comments: HelpRequest["comment
     author: issue.user?.login ?? "unknown",
     authorImage: issue.user?.avatar_url ?? null,
     createdAt: new Date(issue.created_at).toISOString(),
-    commentCount: comments.length || issue.comments || 0,
-    comments,
+    commentCount: comments !== undefined ? comments.length : (issue.comments || 0),
+    comments: comments ?? [],
   };
 }
 
@@ -156,11 +245,13 @@ async function fetchPages<T>(endpoint: string, key: (item: T) => number, include
     for (;;) {
       if (url.origin !== API || visited.has(url.href)) return fail("INVALID_PAGINATION");
       visited.add(url.href);
-      const response = await fetch(url.href, { headers: headers(), cache: "no-store", redirect: "error" });
-      if (!response.ok) {
-        const status = response.status;
-        return fail(status === 403 || status === 429 ? "RATE_LIMITED" : status === 404 ? "NOT_FOUND" : `HTTP ${status}`);
-      }
+      const response = await fetch(url.href, {
+        headers: headers(),
+        cache: "no-store",
+        redirect: "error",
+        signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+      });
+      if (!response.ok) return fail(httpError(response.status));
       const data: T[] = await response.json();
       if (!Array.isArray(data)) return fail("INVALID_RESPONSE");
       for (const item of data) {
@@ -190,8 +281,19 @@ function cachedPages<T>(ttl: number) {
     const task = load().then((value) => {
       if (value.ok) {
         const now = Date.now();
-        for (const [key, old] of cache) if (now - old.at >= ttl) cache.delete(key);
+        for (const [key, old] of cache) if (now - old.at >= MAX_CACHE_AGE_MS) cache.delete(key);
         cache.set(id, { at: now, value });
+        return value;
+      }
+      const transient = value.error === "RATE_LIMITED" || value.error === "NETWORK"
+        || /^HTTP 5\d\d$/.test(value.error ?? "");
+      if (!transient || !entry || Date.now() - entry.at >= MAX_CACHE_AGE_MS) {
+        cache.delete(id);
+        return value;
+      }
+      // 不重置时间，下一次访问可立即重试。已有新一页数据时保留本次结果。
+      if (!force && value.items.length === 0 && entry.value.items.length > 0) {
+        return { ok: false, error: value.error, items: entry.value.items };
       }
       return value;
     }).finally(() => pending.delete(id));
@@ -202,6 +304,25 @@ function cachedPages<T>(ttl: number) {
 
 const issuePages = cachedPages<GhIssueRaw>(LIST_TTL_MS);
 const commentPages = cachedPages<GhCommentRaw>(COMMENTS_TTL_MS);
+
+// A single snapshot covers all cards. Never reuse a stale roster on a failed read.
+const rosterPages = cachedPages<Record<string, unknown>>(LIST_TTL_MS);
+export async function fetchClaimRoster() {
+  const result = await rosterPages(0, async () => {
+    try {
+      const response = await fetch(`${API}/repos/${MAIN_REPO}/contents/data/claims.json?ref=main`, {
+        headers: { ...headers(), Accept: "application/vnd.github.raw+json" },
+        cache: "no-store", redirect: "error", signal: AbortSignal.timeout(5000),
+      });
+      if (response.ok) {
+        const data = await response.json();
+        if (data && typeof data === "object" && !Array.isArray(data)) return { ok: true, items: [data] };
+      }
+    } catch { /* Still show the request and its discussion. */ }
+    return { ok: false, error: "NO_ROSTER", items: [] };
+  });
+  return result.ok ? result.items[0] : undefined;
+}
 
 export async function fetchMainRepoIssues(force = false) {
   const result = await issuePages(0, () => fetchPages<GhIssueRaw>(
@@ -214,6 +335,7 @@ export async function fetchMainRepoIssues(force = false) {
 export async function fetchIssue(
   number: number,
 ): Promise<{ ok: boolean; error?: string; issue?: GhIssueRaw }> {
+  if (!Number.isSafeInteger(number) || number < 1) return { ok: false, error: "NOT_FOUND" };
   // 复用列表结果。若列表刷新不全或有新帖，再单独查原帖。
   const list = await fetchMainRepoIssues();
   const hit = list.issues.find((i) => i.number === number);
@@ -222,8 +344,9 @@ export async function fetchIssue(
     const res = await fetch(`${API}/repos/${MAIN_REPO}/issues/${number}`, {
       headers: headers(),
       next: { revalidate: 60 },
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     });
-    if (!res.ok) return { ok: false, error: res.status === 404 ? "NOT_FOUND" : `HTTP ${res.status}` };
+    if (!res.ok) return { ok: false, error: httpError(res.status) };
     const issue = (await res.json()) as GhIssueRaw;
     if (!isHelpIssue(issue)) return { ok: false, error: "NOT_FOUND" };
     return { ok: true, issue };

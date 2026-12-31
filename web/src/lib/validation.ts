@@ -8,10 +8,10 @@
 /** 把用户输入的仓库地址归一化成 owner/repo 或 owner；非法返回 "" */
 export function parseProject(raw: string): string {
   const value = String(raw ?? "").trim();
-  const name = value
-    .replace(/^(?:https?:\/\/)?(?:www\.)?github\.com\//i, "")
-    .replace(/\/$/, "")
-    .replace(/\.git$/i, "");
+  const isGithubUrl = /^(?:https?:\/\/)?(?:www\.)?github\.com\//i.test(value);
+  let name = value.replace(/^(?:https?:\/\/)?(?:www\.)?github\.com\//i, "");
+  if (isGithubUrl) name = name.split(/[?#]/)[0];
+  name = name.replace(/\/+$/, "").replace(/\.git$/i, "");
   if (!/^[a-z\d][a-z\d-]{0,38}(?:\/(?!\.{1,2}$)[\w.-]{1,100})?$/i.test(name)) return "";
   return name;
 }

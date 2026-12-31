@@ -9,10 +9,13 @@ type Ctx = { params: Promise<{ id: string }> };
 /** GET：单条求助详情。id = `gh-<Issue 编号>`（主仓库）或 `site-<id>`（站内历史登记） */
 export async function GET(_req: Request, ctx: Ctx) {
   const { id } = await ctx.params;
-  if (!/^(gh|site)-\d+$/.test(id)) return NextResponse.json({ error: "BAD_ID" }, { status: 400 });
-  const request = await getFeedItem(id);
-  if (!request) return NextResponse.json({ error: "NOT_FOUND" }, { status: 404 });
-  return NextResponse.json({ request });
+  if (!/^(gh|site)-[1-9]\d*$/.test(id)) return NextResponse.json({ error: "BAD_ID" }, { status: 400 });
+  const result = await getFeedItem(id);
+  if (!result.ok) {
+    const status = result.error === "BAD_ID" ? 400 : result.error === "NOT_FOUND" ? 404 : 503;
+    return NextResponse.json({ error: result.error }, { status });
+  }
+  return NextResponse.json({ request: result.request });
 }
 
 /** 改状态已停用：认领、进度更新都回到主仓库对应 Issue 完成 */
