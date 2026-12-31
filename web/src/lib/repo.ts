@@ -4,6 +4,7 @@
  */
 export const MAIN_REPO = "wanhenger/suanli-xiaxiang";
 export const MAIN_REPO_URL = `https://github.com/${MAIN_REPO}`;
+export const CLAIM_BOARD_URL = `${MAIN_REPO_URL}/blob/main/${encodeURIComponent("认领看板.md")}`;
 export const MAIN_REPO_WEB_URL = `${MAIN_REPO_URL}/tree/main/web`;
 /** 发起求助：主仓库的项目求助表单 */
 export const HELP_FORM_URL = `${MAIN_REPO_URL}/issues/new?template=project-help.yml`;
