@@ -60,17 +60,94 @@ class RegistryTests(unittest.TestCase):
         self.r.issue(issue(URL + "6"), [])
         self.assertEqual(self.r.keys(), [("org/project", 126)])
 
-    def test_label_filter_closed_issues_pagination_and_not_pr_comments(self):
+    def test_label_and_title_fallback_closed_issues_and_pagination(self):
         with TemporaryDirectory() as tmp, patch.object(sync, "api") as api:
             api.side_effect = [
-                [[dict(issue(), state="closed", comments=1)], [dict(issue(URL + "2"), pull_request={})]],
-                [[], [issue(URL + "1")]],
+                [[dict(issue(), state="closed", comments=1, labels=[{"name": sync.LABEL}])],
+                 [dict(issue(URL + "2"), title="[志愿贡献]", pull_request={}),
+                  dict(issue(URL + "3", number=29), title="[志愿贡献] 测试", comments=1),
+                  dict(issue(URL + "8", number=32), title="[交流]")]],
+                [[], [dict(issue(URL + "1"), issue_url="https://api.github.com/repos/org/x/issues/3"),
+                      dict(issue(URL + "4"), issue_url="https://api.github.com/repos/org/x/issues/29"),
+                      dict(issue(URL + "6"), issue_url="https://api.github.com/repos/org/x/issues/32")]],
             ]
             self.r.collect(Path(tmp))
-        self.assertEqual(len(self.r.keys()), 2)
-        self.assertIn("state=all&labels=", api.call_args_list[0].args[0])
+        self.assertEqual([n for _, n in self.r.keys()], [12, 121, 123, 124])
+        self.assertIn("state=all", api.call_args_list[0].args[0])
+        self.assertNotIn("labels=", api.call_args_list[0].args[0])
         self.assertIn("--paginate", api.call_args_list[0].args)
-        self.assertIn("/issues/3/comments?", api.call_args_list[1].args[0])
+        self.assertIn("/issues/comments?", api.call_args_list[1].args[0])
+        self.assertIn("--paginate", api.call_args_list[1].args)
+
+    def test_help_replies_are_scoped_and_author_verified(self):
+        thread = issue("### 项目或原 Issue 链接\n\nhttps://github.com/Org/Project#\n### 你卡在哪里？\n")
+        self.r.help_replies(thread, [
+            dict(issue(URL + " " + URL + "3"), id=42),
+            dict(issue(URL), id=46),
+            dict(issue(URL, login="Bob"), id=43),
+            dict(issue("> " + URL + "7\nhttps://github.com/Org/Other/pull/9"), id=44),
+            dict(issue(URL + "4"), id=45, user={"login": "worker", "type": "Bot"}),
+        ])
+        self.assertEqual([k[1] for k in self.r.keys()], [12, 123])
+        out, _ = sync.render(self.r, live("MERGED"), REPORT, HOME)
+        self.assertIn("issues/3#issuecomment-42", out["志愿者档案/ann.md"])
+        self.assertNotIn("issuecomment-46", out["志愿者档案/ann.md"])
+        self.assertNotIn("志愿者档案/bob.md", out)
+        self.assertNotIn("bob", out[sync.REPORT])
+        self.assertFalse(self.r.review)
+
+    def test_closed_help_replies_deduplicate_and_honor_registration_credit(self):
+        help_post = dict(issue("### 项目或原 Issue 链接\nOrg/Project", number=1),
+                         title="[求助] 旧需求", comments=1, state="closed")
+        for credit in ("匿名甲", "不展示"):
+            registry = sync.Registry()
+            form = dict(issue(URL + "\n### 希望怎样署名？\n" + credit), title="[志愿贡献]")
+            with TemporaryDirectory() as tmp, patch.object(sync, "pages") as pages:
+                pages.side_effect = [[help_post, form], [dict(issue(), id=77, issue_url="https://api.github.com/repos/org/x/issues/1")]]
+                registry.collect(Path(tmp))
+            out, intro = sync.render(registry, live(), REPORT, HOME)
+            self.assertIn("1 份 PR", intro)
+            if credit == "不展示":
+                self.assertNotIn("志愿者档案/ann.md", out)
+                self.assertNotIn(URL, out[sync.REPORT])
+            else:
+                self.assertIn(credit, out[sync.REPORT])
+                self.assertEqual(out["志愿者档案/ann.md"].count(URL), 1)
+
+    def test_help_reply_withdrawal_does_not_reuse_generated_proof(self):
+        self.r.help_replies(issue("### 项目或原 Issue 链接\nOrg/Project"), [dict(issue(), id=91)])
+        out, _ = sync.render(self.r, live(), REPORT, HOME)
+        name = "志愿者档案/ann.md"
+        with TemporaryDirectory() as tmp:
+            p = Path(tmp) / "ann.md"
+            p.write_text(out[name], encoding="utf-8")
+            fresh = sync.Registry()
+            fresh.profile(p)
+            after, _ = sync.render(fresh, {}, out[sync.REPORT], HOME)
+            self.assertIsNone(after[name])
+            self.assertNotIn(URL, after[sync.REPORT])
+
+    def test_wall_follows_new_profiles_without_overwriting_stories(self):
+        wall = "# 荣誉墙\n<!-- newcomers:start -->\n<!-- newcomers:end -->\n"
+        self.r.issue(issue(), [])
+        out, _ = sync.render(self.r, live(), REPORT, HOME, wall)
+        first = out[sync.WALL]
+        self.assertEqual(first.count("志愿者档案/ann.md"), 1)
+        self.assertEqual(sync.honor_wall(first, self.r.people, {"ann"}), first)
+        story = "### [Ann](志愿者档案/ann.md)\n手写故事\n"
+        new = sync.honor_wall(story + first, self.r.people, {"ann"})
+        self.assertEqual(new.count("志愿者档案/ann.md"), 1)
+        self.assertIn(story, new)
+        self.r.people["ann"].hidden = True
+        self.assertNotIn("ann.md", sync.honor_wall(first, self.r.people, {"ann"}))
+
+    def test_live_totals_preserve_historical_notes(self):
+        self.profile(f"| {URL} | 最初登记时开放 |\n\n<!-- totals:start -->\n旧状态\n<!-- totals:end -->")
+        out, _ = sync.render(self.r, live("MERGED"), REPORT, HOME)
+        body = out["志愿者档案/ann.md"]
+        self.assertIn("1 份已合并", body)
+        self.assertIn("最初登记时开放", body)
+        self.assertNotIn("旧状态", body)
 
     def test_optional_story_and_issue_markers_are_not_authority(self):
         self.r.issue(issue(URL + " <!-- manual-adoption -->\n### 最想分享的一件事\n" + URL + "2"), [])

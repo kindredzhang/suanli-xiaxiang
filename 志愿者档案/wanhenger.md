@@ -2,9 +2,32 @@
 
 [GitHub · wanhenger](https://github.com/wanhenger) · [志愿者荣誉墙](../志愿者荣誉墙.md) · [全体贡献](../贡献成果汇总.md)
 
-> 这里保留登记时的进度和验证记录。[查看上游 PR 最新状态](../贡献成果汇总.md#prs-wanhenger)
+<!-- totals:start -->
+> [最新进度](../贡献成果汇总.md#prs-wanhenger) · 51 份上游 PR · 12 份已合并 · 1 份手动采纳 · 38 份开放
+<!-- totals:end -->
+
+以下手写记录保留登记时的进度和验证条件。
 
 算力下乡发起人。喜欢给那些还在认真更新、却很少有人看见的小项目搭把手。
+
+## iOS 与 Android 移植互助 · 2026 年 12 月 31 日
+
+本轮在电脑上复现问题，用合成数据和模拟输入验证修复。各项目的回归测试都在 Python 3.9 和 3.12 下通过，未做真机启动或硬件验收。合并状态见[最新汇总](../贡献成果汇总.md#prs-wanhenger)。
+
+| 上游 PR | 解决的问题与验证记录 |
+| --- | --- |
+| [hakancelikdev/ios-to-android-port #1](https://github.com/hakancelikdev/ios-to-android-port/pull/1) | iOS 文案导入 Android 时保留带 BOM 的 UTF-8 文件首条翻译，支持有字节序标记的 UTF-16。另用双语样例核对生成的 XML 和占位符。 |
+| [ihavegoodnameiscool/iphone7-camera-bringup #2](https://github.com/ihavegoodnameiscool/iphone7-camera-bringup/pull/2) | 修复 iPhone 7 上 Android 相机日志解析越界，避免把下一条命令头读成缓冲池描述符。验证 63 和 64 条边界及截断输入。 |
+| [aminnurrashid30987/iDroid-Android17 #1](https://github.com/aminnurrashid30987/iDroid-Android17/pull/1) | 为 iDroid 的 IPA 打包增加临时文件和输入路径检查。用测试 ZIP 验证失败时保留上次构建和两个原始输入。 |
+| [ArThirtyFour/hakios-devices-lynx #3](https://github.com/ArThirtyFour/hakios-devices-lynx/pull/3) | Pixel 7a 的扬声器诊断改为按声道、按每次上电检查 PLL 锁定。前一次成功不再掩盖下一次缺失的记录。 |
+| [Yu-DaTouX/hakios-thor #1](https://github.com/Yu-DaTouX/hakios-thor/pull/1) | 小米 12S Ultra 的连续手势统计去除重叠窗口重复计入的慢帧。样例中超过 18 毫秒的比例由误算的 50% 修正为 33%。 |
+| [nokichh/hakios-shennong #1](https://github.com/nokichh/hakios-shennong/pull/1) | 修复小米 14 Pro 的 GPU 报表重复统计带宽和混入预热数据的问题。验证分组切换与低负载过滤。 |
+| [lizi600jin/hakios-xaga #3](https://github.com/lizi600jin/hakios-xaga/pull/3) | 按实际的 4096 字节头块读取天玑 8100 的触摸日志，恢复末尾报告。覆盖短记录、长记录与正文截断。 |
+| [zkken-y/mix2s-ios16.5 #1](https://github.com/zkken-y/mix2s-ios16.5/pull/1) | 修复小米 MIX 2S 在 Python 优化模式下构建时跳过闹钟和计时器校验的问题。用模拟配置验证校验失败时保留已有文件。 |
+| [DoomGuy41/HAKIOS-Pixel8 #2](https://github.com/DoomGuy41/HAKIOS-Pixel8/pull/2) | 修复 Pixel 8 的 USB 日志工具把本地写入失败误报为手机断连的问题。模拟断流、连接重置和写入失败，验证重连与报错行为。 |
+| [Yousef13710/IOS-for-Merlinx #5](https://github.com/Yousef13710/IOS-for-Merlinx/pull/5) | 修复 Redmi Note 9 录屏导出时同一毫秒内的多帧互相覆盖和时间戳偏差。用模拟编码器验证环形记录顺序、毫秒边界、旧格式和空记录。 |
+
+---
 
 截至 2026 年 12 月 30 日（北京时间），向 34 个上游仓库提交 35 份 PR。其中 10 份已合并，1 份手动采纳，24 份开放。另为 1 个项目交付成片评审。
 
@@ -65,3 +88,18 @@
 ---
 
 [登记你的贡献](https://github.com/wanhenger/suanli-xiaxiang/issues/new?template=contribution.yml) · [复制个人页模板](个人档案模板.md) · [返回首页](../README.md)
+
+<!-- registration:start -->
+## 自动收录的登记
+
+[登记帖 #27](https://github.com/wanhenger/suanli-xiaxiang/issues/27)
+
+| 上游 PR | 进度 |
+| --- | --- |
+| [Awuqing/BackupX #244](https://github.com/Awuqing/BackupX/pull/244) | 开放 · [求助 #1](https://github.com/wanhenger/suanli-xiaxiang/issues/1#issuecomment-8241664371) |
+| [Jay1023CN/QuotaGlass #51](https://github.com/Jay1023CN/QuotaGlass/pull/51) | 已合并 · [求助 #24](https://github.com/wanhenger/suanli-xiaxiang/issues/24#issuecomment-8226231488) |
+| [li20240713/EQReply #28](https://github.com/li20240713/EQReply/pull/28) | 已合并 · [求助 #8](https://github.com/wanhenger/suanli-xiaxiang/issues/8#issuecomment-8241735700) |
+| [m668689/zhizhi #3](https://github.com/m668689/zhizhi/pull/3) | 开放 · [求助 #9](https://github.com/wanhenger/suanli-xiaxiang/issues/9#issuecomment-8241781895) |
+| [m668689/zhizhi #4](https://github.com/m668689/zhizhi/pull/4) | 开放 · [求助 #12](https://github.com/wanhenger/suanli-xiaxiang/issues/12#issuecomment-8241817887) |
+| [m668689/zhizhi #5](https://github.com/m668689/zhizhi/pull/5) | 开放 · [求助 #17](https://github.com/wanhenger/suanli-xiaxiang/issues/17#issuecomment-8241850934) |
+<!-- registration:end -->

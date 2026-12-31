@@ -12,9 +12,11 @@ on:
     branches: [main]
     paths:
       - '志愿者档案/**'
+      - '志愿者荣誉墙.md'
       - 'README.md'
       - '贡献成果汇总.md'
       - 'scripts/contributions.py'
+      - 'scripts/claims.py'
       - 'tests/**'
       - '.github/workflows/contributions.yml'
 
@@ -27,7 +29,11 @@ jobs:
       github.ref == 'refs/heads/main' &&
       (!github.event.issue ||
        (!github.event.issue.pull_request &&
-        (contains(github.event.issue.labels.*.name, '志愿贡献') ||
+        (startsWith(github.event.issue.title, '[志愿贡献]') ||
+         startsWith(github.event.issue.title, '[求助]') ||
+         startsWith(github.event.changes.title.from, '[志愿贡献]') ||
+         startsWith(github.event.changes.title.from, '[求助]') ||
+         contains(github.event.issue.labels.*.name, '志愿贡献') ||
          github.event.label.name == '志愿贡献')))
     runs-on: ubuntu-latest
     timeout-minutes: 12
@@ -45,13 +51,26 @@ jobs:
           persist-credentials: true
       - name: 检查统计规则
         run: python3 -B -m unittest discover -s tests -v
+      - name: 先更新认领名单，避免上游 PR 查询故障影响分工
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 -B -m scripts.claims
+          git add -- data/claims.json 认领看板.md
+          if ! git diff --cached --quiet; then
+            git diff --cached --check
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git commit -m '同步求助认领名额'
+            git push origin HEAD:refs/heads/main
+          fi
       - name: 核对登记来源与上游 PR
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 -B scripts/contributions.py
-      - name: 只提交发生变化的汇总和个人档案
+      - name: 只提交发生变化的汇总、个人档案和荣誉墙
         run: |
-          git add -- README.md 贡献成果汇总.md ':(glob)志愿者档案/*.md'
+          git add -- README.md 贡献成果汇总.md 志愿者荣誉墙.md ':(glob)志愿者档案/*.md'
           if git diff --cached --quiet; then
             exit 0
           fi

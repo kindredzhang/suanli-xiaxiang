@@ -2,6 +2,18 @@ name: "提交项目问题"
 description: "有具体卡点，希望有人一起排查或补测试、文档。"
 title: "[求助] "
 body:
+  - type: dropdown
+    id: claim_limit
+    attributes:
+      label: "同时认领人数上限"
+      description: "建议一人主修、一人复测。志愿者在原帖评论首行写 /认领，名单确认后再开工。"
+      options:
+        - "1 人"
+        - "2 人"
+        - "3 人"
+      default: 1
+    validations:
+      required: true
   - type: input
     id: project
     attributes:

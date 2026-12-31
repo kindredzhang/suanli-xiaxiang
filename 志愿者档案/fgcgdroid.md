@@ -2,7 +2,11 @@
 
 [GitHub · FGCGDroid](https://github.com/FGCGDroid) · [登记帖 #11](https://github.com/wanhenger/suanli-xiaxiang/issues/11) · [补充登记 #18](https://github.com/wanhenger/suanli-xiaxiang/issues/18) · [志愿者荣誉墙](../志愿者荣誉墙.md) · [贡献成果汇总](../贡献成果汇总.md)
 
-> 这里保留登记时的进度和验证记录。[查看上游 PR 最新状态](../贡献成果汇总.md#prs-fgcgdroid)
+<!-- totals:start -->
+> [最新进度](../贡献成果汇总.md#prs-fgcgdroid) · 6 份上游 PR · 3 份已合并 · 2 份开放 · 1 份关闭未采纳
+<!-- totals:end -->
+
+以下手写记录保留登记时的进度和验证条件。
 
 截至 2026 年 12 月 30 日（北京时间），向 **5 个上游项目提交 5 份 PR**，其中 **1 份已合并、4 份开放**。提交账号和进度已按上游记录核对，测试结果由志愿者在登记帖和 PR 中提供。
 
@@ -22,3 +26,13 @@
 | [rohitdi/linkinbio-generator #6](https://github.com/rohitdi/linkinbio-generator/pull/6) | 支持在 YAML 中用 `accentColor` 和 `fontFamily` 自定义主题强调色与字体。 | 覆盖默认值、自定义配置和非法输入。9 项测试和 TypeScript 构建通过。 |
 
 [补充进展](https://github.com/wanhenger/suanli-xiaxiang/issues/18) · [返回首页](../README.md)
+
+<!-- registration:start -->
+## 自动收录的登记
+
+[登记帖 #11](https://github.com/wanhenger/suanli-xiaxiang/issues/11) · [登记帖 #18](https://github.com/wanhenger/suanli-xiaxiang/issues/18) · [登记帖 #23](https://github.com/wanhenger/suanli-xiaxiang/issues/23)
+
+| 上游 PR | 进度 |
+| --- | --- |
+| [Khan-ipak/karvon #62](https://github.com/Khan-ipak/karvon/pull/62) | 开放 |
+<!-- registration:end -->

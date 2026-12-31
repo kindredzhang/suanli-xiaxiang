@@ -1,4 +1,4 @@
-"""Sync public upstream PRs from reviewed profiles and contribution issues."""
+"""Sync public upstream PRs from profiles, registrations and help replies."""
 
 import argparse
 from collections import Counter, defaultdict
@@ -8,19 +8,32 @@ import os
 from pathlib import Path
 import re
 import subprocess
-from urllib.parse import quote
 
 REPO = "wanhenger/suanli-xiaxiang"
 HOME = f"https://github.com/{REPO}"
 ROOT = Path(__file__).resolve().parents[1]
 REPORT = "贡献成果汇总.md"
 PROFILES = "志愿者档案"
+WALL = "志愿者荣誉墙.md"
 LABEL = "志愿贡献"
 STATES = {"MERGED": "已合并", "MANUAL": "手动采纳", "OPEN": "开放", "CLOSED": "关闭未采纳"}
 LOGIN = r"[A-Za-z0-9][A-Za-z0-9-]{0,38}"
 PROJECT = rf"https://github\.com/({LOGIN}/[A-Za-z0-9_.-]{{1,100}})"
 PR = re.compile(PROJECT + r"/pull/([1-9][0-9]{0,9})(?![a-zA-Z0-9_-])", re.I)
 CREDIT = re.compile(r"^### 希望怎样署名[？?][ \t]*\n\s*([^#\n]+)", re.M)
+PROJECT_FIELD = re.compile(r"^### 项目或原 Issue 链接[ \t]*\n(.*?)(?=^### |\Z)", re.M | re.S)
+
+
+def help_project(body):
+    """Only the explicit project field can establish the scope of a help request."""
+    field = PROJECT_FIELD.search((body or "").replace("\r", ""))
+    if not field:
+        return None
+    value = field[1].strip().strip("`")
+    project = re.search(PROJECT + r"(?=[/?#\s)]|$)", value, re.I)
+    if not project:
+        project = re.fullmatch(rf"({LOGIN}/[A-Za-z0-9_.-]{{1,100}})", value)
+    return project[1].lower().removesuffix(".git") if project else None
 
 
 def links(text):
@@ -45,6 +58,7 @@ class Volunteer:
     coauthored: set = field(default_factory=set)
     hidden: bool = False
     recorded: set = field(default_factory=set)
+    replies: dict = field(default_factory=lambda: defaultdict(set))
 
 
 class Registry:
@@ -111,17 +125,52 @@ class Registry:
             self.review.add(f"[登记 #{number}]({HOME}/issues/{number}) 需要人工核对清单或非 PR 贡献。")
         person.claims.update(claims)
 
+    def help_replies(self, issue, comments):
+        project = help_project(issue.get("body"))
+        if not project or project == REPO:
+            return
+        for comment in comments:
+            account = comment.get("user") or {}
+            login = account.get("login") or ""
+            if account.get("type") == "Bot" or not re.fullmatch(LOGIN, login):
+                continue
+            body = "\n".join(line for line in (comment.get("body") or "").splitlines()
+                             if not line.lstrip().startswith(">"))
+            for key in links(body):
+                if key[0] == project:
+                    person = self.people.setdefault(login.lower(), Volunteer(login))
+                    person.replies[key].add((int(issue["number"]), int(comment["id"])))
+
     def collect(self, root):
         for path in sorted((root / PROFILES).glob("*.md")):
             if path.name != "个人档案模板.md":
                 self.profile(path)
-        for issue in pages(f"issues?state=all&labels={quote(LABEL)}&sort=created&direction=asc"):
-            if "pull_request" not in issue:
-                comments = pages(f"issues/{int(issue['number'])}/comments") if issue["comments"] else []
-                self.issue(issue, comments)
+        # Registration comes first so that a chosen nickname or opt-out applies
+        # even if the volunteer answered a help request before registering.
+        registrations, help_posts = [], []
+        for issue in pages("issues?state=all&sort=created&direction=asc"):
+            if "pull_request" in issue:
+                continue
+            title = (issue.get("title") or "").strip()
+            labels = {label["name"] for label in issue.get("labels", [])}
+            if LABEL in labels or title.startswith(f"[{LABEL}]"):
+                registrations.append(issue)
+            elif title.startswith("[求助]") and issue["comments"]:
+                help_posts.append(issue)
+        # One paginated traversal across all threads, including closed requests.
+        threads = {int(i["number"]): [] for i in registrations + help_posts if i["comments"]}
+        if threads:
+            for comment in pages("issues/comments?sort=created&direction=asc"):
+                number = int(comment["issue_url"].rsplit("/", 1)[1])
+                if number in threads:
+                    threads[number].append(comment)
+        for issue in registrations:
+            self.issue(issue, threads.get(int(issue["number"]), []))
+        for issue in help_posts:
+            self.help_replies(issue, threads[int(issue["number"])])
 
     def keys(self):
-        return sorted({key for person in self.people.values() for key in person.claims})
+        return sorted({key for p in self.people.values() for key in p.claims | p.replies.keys()})
 
 
 def api(endpoint, *args, data=None):
@@ -222,7 +271,7 @@ def sync_archives(registry, by_user, upstream):
         person = registry.people.get(user)
         manual = without_registration(original)
         updated = manual
-        if person and not person.hidden and person.issues:
+        if person and not person.hidden and (person.issues or person.replies):
             recorded = {upstream[k].key if k in upstream else k for k in person.recorded}
             extra = [pr for key, pr in sorted(by_user.get(user, {}).items()) if key not in recorded]
             if extra:
@@ -231,8 +280,23 @@ def sync_archives(registry, by_user, upstream):
                     rows += [f"# {person.name}", "", f"[GitHub · {user}](https://github.com/{user}) · "
                              f"[查看贡献汇总](../{REPORT}#prs-{user})", ""]
                 sources = " · ".join(f"[登记帖 #{n}]({HOME}/issues/{n})" for n in person.issues)
-                rows += ["## 自动收录的登记", "", sources, "", "| 上游 PR | 进度 |", "| --- | --- |"]
-                rows.extend(f"| {pr.link()} | {STATES[pr.state]} |" for pr in extra)
+                rows += ["## 自动收录的登记", ""]
+                if sources:
+                    rows += [sources, ""]
+                rows += ["| 上游 PR | 进度 |", "| --- | --- |"]
+                refs = defaultdict(set)
+                for key, comments in person.replies.items():
+                    refs[upstream[key].key if key in upstream else key].update(comments)
+                for pr in extra:
+                    # Link to the first delivery in each thread, even after follow-ups.
+                    first = {}
+                    for n, cid in sorted(refs[pr.key]):
+                        first.setdefault(n, cid)
+                    evidence = "".join(
+                        f" · [求助 #{n}]({HOME}/issues/{n}#issuecomment-{cid})"
+                        for n, cid in first.items()
+                    )
+                    rows.append(f"| {pr.link()} | {STATES[pr.state]}{evidence} |")
                 rows.append(REG_END)
                 block = "\n".join(rows) + "\n"
                 if REG_START in original:
@@ -240,6 +304,14 @@ def sync_archives(registry, by_user, upstream):
                 else:
                     updated = (manual + "\n" if manual else "") + block
                 person.profile = filename
+        if "<!-- totals:" in manual:
+            records = by_user.get(user, {})
+            totals = Counter(pr.state for pr in records.values())
+            line = ""
+            if records and person and not person.hidden:
+                detail = " · ".join(f"{totals[k]} 份{label}" for k, label in STATES.items() if totals[k])
+                line = f"> [最新进度](../{REPORT}#prs-{user}) · {len(records)} 份上游 PR · {detail}"
+            updated = section(updated, "totals", line)
         if updated != original:
             # Only a file consisting entirely of generated text can disappear.
             changes[f"{PROFILES}/{filename}"] = updated or None
@@ -265,8 +337,14 @@ def last_known(report):
 def verify(registry, upstream, known):
     by_user, total = defaultdict(dict), {}
     for user, person in registry.people.items():
-        for key in sorted(person.claims):
+        for key in sorted(person.claims | person.replies.keys()):
             pr = upstream.get(key)
+            # Mentioning someone else's PR in a discussion is not a claim.
+            if key not in person.claims:
+                if pr is None and (user, key) not in known:
+                    continue
+                if pr is not None and pr.author != user:
+                    continue
             if pr is None:
                 pr = known.get((user, key))
                 note = "暂时无法查询，保留上次状态" if pr else "未找到公开 PR，暂未计入"
@@ -328,13 +406,29 @@ def progress(user, person, records):
     return "\n".join(rows + ["", "</details>"])
 
 
-def render(registry, upstream, report, readme):
+def honor_wall(wall, people, users):
+    """Show verified volunteers once, preserving the individually written stories."""
+    manual = section(wall, "newcomers", "")
+    featured = {name.lower() for name in re.findall(
+        rf"^### .*?\({PROFILES}/({LOGIN})\.md\)", manual, re.M
+    )}
+    entries = []
+    for user in sorted(users - featured):
+        person = people.get(user)
+        if person and person.profile and not person.hidden:
+            entries.append(f"- [{person.name}]({PROFILES}/{person.profile}) · [@{user}](https://github.com/{user})")
+    intro = ["## 欢迎新伙伴", "", "点击名字可以查看已核实的贡献。", ""] if entries else []
+    return section(wall, "newcomers", "\n".join(intro + entries))
+
+
+def render(registry, upstream, report, readme, wall=None):
     by_user, total = verify(registry, upstream, last_known(report))
     archives = sync_archives(registry, by_user, upstream)
     other = list(other_contributions(report))
     community = set(community_contributions(report))
     builders = {user for user, _ in community}
-    upstream_users = set(by_user) | {user for user, _ in other}
+    other_users = {user for user, _ in other}
+    upstream_users = set(by_user) | other_users
     users = upstream_users | builders
     projects = {repo for repo, _ in total}
     all_projects = projects | {repo for _, repo in other}
@@ -366,6 +460,8 @@ def render(registry, upstream, report, readme):
             details.append(progress(user, person, by_user[user]))
         if person.profile:
             refs.append(f"[档案]({PROFILES}/{person.profile})")
+        if user in other_users:
+            refs.append("[其他贡献](#通过其他方式交付的贡献)")
         if user in builders:
             refs.append("[社区建设](#社区建设)")
         refs.extend(f"[#{n}]({HOME}/issues/{n})" for n in person.issues)
@@ -390,18 +486,21 @@ def render(registry, upstream, report, readme):
         return row[1] + " " + STATES[total[key].state] + " |"
 
     readme = re.sub(r"^(\| [^|\n]+ \| [^|\n]+ \|) [^|\n]* \|$", update_example, readme, flags=re.M)
-    return {REPORT: report, "README.md": readme, **archives}, headline
+    files = {REPORT: report, "README.md": readme, **archives}
+    if wall is not None:
+        files[WALL] = honor_wall(wall, registry.people, users)
+    return files, headline
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="exit 1 for stale reports, without writing")
     args = parser.parse_args()
-    current = {name: (ROOT / name).read_text(encoding="utf-8") for name in (REPORT, "README.md")}
+    current = {name: (ROOT / name).read_text(encoding="utf-8") for name in (REPORT, "README.md", WALL)}
     registry = Registry()
     registry.collect(ROOT)
     upstream = lookup(registry.keys())
-    output, headline = render(registry, upstream, current[REPORT], current["README.md"])
+    output, headline = render(registry, upstream, current[REPORT], current["README.md"], current[WALL])
     changed = [name for name in output if name not in current or output[name] != current[name]]
     result = "、".join(changed) if changed else "汇总已是最新，无需提交"
     summary = [headline, result, *sorted(registry.review)]

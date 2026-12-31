@@ -2,7 +2,11 @@
 
 [GitHub · yagami-hue](https://github.com/yagami-hue) · [登记帖 #5](https://github.com/wanhenger/suanli-xiaxiang/issues/5) · [志愿者荣誉墙](../志愿者荣誉墙.md) · [贡献成果汇总](../贡献成果汇总.md)
 
-> 这里保留登记时的进度和验证记录。[查看上游 PR 最新状态](../贡献成果汇总.md#prs-yagami-hue)
+<!-- totals:start -->
+> [最新进度](../贡献成果汇总.md#prs-yagami-hue) · 5 份上游 PR · 1 份已合并 · 4 份开放
+<!-- totals:end -->
+
+以下手写记录保留登记时的进度和验证条件。
 
 截至 2026 年 12 月 30 日（北京时间），在 **2 个上游项目提交 5 份 PR**，其中 **1 份已合并、4 份开放**。按登记帖提供的五条链接核对。测试范围来自志愿者的上游说明。
 

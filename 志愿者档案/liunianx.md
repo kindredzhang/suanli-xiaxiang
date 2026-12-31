@@ -2,7 +2,11 @@
 
 [GitHub · liunianx](https://github.com/liunianx) · [登记帖 #13](https://github.com/wanhenger/suanli-xiaxiang/issues/13) · [志愿者荣誉墙](../志愿者荣誉墙.md) · [贡献成果汇总](../贡献成果汇总.md)
 
-> 这里保留登记时的进度和验证记录。[查看上游 PR 最新状态](../贡献成果汇总.md#prs-liunianx)
+<!-- totals:start -->
+> [最新进度](../贡献成果汇总.md#prs-liunianx) · 2 份上游 PR · 2 份开放
+<!-- totals:end -->
+
+以下手写记录保留登记时的进度和验证条件。
 
 截至 2026 年 12 月 30 日（北京时间），向 **2 个上游项目提交 2 份 PR**，均为开放状态。提交账号和进度已按上游记录核对，以下验证范围来自志愿者的 PR 说明。
 

@@ -2,7 +2,19 @@
 
 [GitHub 主页](https://github.com/joren1666-dev) · [登记帖 #3](https://github.com/wanhenger/suanli-xiaxiang/issues/3) · [志愿者荣誉墙](../志愿者荣誉墙.md) · [贡献成果汇总](../贡献成果汇总.md)
 
-> 这里保留登记时的进度和验证记录。[查看上游 PR 最新状态](../贡献成果汇总.md#prs-joren1666-dev)
+<!-- totals:start -->
+> [最新进度](../贡献成果汇总.md#prs-joren1666-dev) · 83 份上游 PR · 21 份已合并 · 62 份关闭未采纳
+<!-- totals:end -->
+
+## 后续参与的社区求助
+
+在[个人财务工作台 #26](https://github.com/wanhenger/suanli-xiaxiang/issues/26#issuecomment-8226038169)中，joren1666-dev 和其他志愿者协调分工，补充配置校验和无库测试，拆分前端逻辑，处理上传队列的中断恢复。两份 PR 均已合并。
+
+在[热电研究台 #25](https://github.com/wanhenger/suanli-xiaxiang/issues/25)中，首轮复测指出了容差临界值的问题。后续由 [pingan-hub 独立复现并提交修复](https://github.com/dkren821/thermoelectric-workbench/pull/2)。两人的 PR 按各自的提交和状态记录。
+
+## 首批登记
+
+以下手写记录保留登记时的进度和验证条件。
 
 截至 2026 年 12 月 30 日 13:20（北京时间），向 **55 个上游项目提交 80 份 PR**，其中 [17 份已合并](#已合并)、[59 份开放](#开放)、[4 份关闭未采纳](#关闭未采纳)。另有 [1 份补丁和 2 项复现与验证](#其他协作)，均通过 Issue 交付，单独统计。
 
@@ -153,3 +165,15 @@
 另在 [TempoBench #65](https://github.com/djeada/TempoBench/issues/65#issuecomment-8205957364) 提出统计方案建议。尚未提交实现，按登记说明仅保留讨论链接，不计入上述数量。
 
 [补充进展](https://github.com/wanhenger/suanli-xiaxiang/issues/3) · [返回首页](../README.md)
+
+<!-- registration:start -->
+## 自动收录的登记
+
+[登记帖 #3](https://github.com/wanhenger/suanli-xiaxiang/issues/3)
+
+| 上游 PR | 进度 |
+| --- | --- |
+| [cnzzzzz66-bot/workbench3 #1](https://github.com/cnzzzzz66-bot/workbench3/pull/1) | 已合并 · [求助 #26](https://github.com/wanhenger/suanli-xiaxiang/issues/26#issuecomment-8225533883) |
+| [cnzzzzz66-bot/workbench3 #2](https://github.com/cnzzzzz66-bot/workbench3/pull/2) | 已合并 · [求助 #26](https://github.com/wanhenger/suanli-xiaxiang/issues/26#issuecomment-8226038169) |
+| [dkren821/thermoelectric-workbench #1](https://github.com/dkren821/thermoelectric-workbench/pull/1) | 关闭未采纳 · [求助 #25](https://github.com/wanhenger/suanli-xiaxiang/issues/25#issuecomment-8223885536) |
+<!-- registration:end -->
