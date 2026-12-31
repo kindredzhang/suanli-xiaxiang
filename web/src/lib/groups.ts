@@ -1,7 +1,8 @@
 /**
  * 算力下乡官方群聊配置。
  * 官网「加入群聊」页（#join）和首页底部卡片都从这里读；群号 / 二维码 / 有效期变了只改这里。
- * 抖音群二维码有有效期（截图里写着 2027-01-06 到期），过期后页面会提示直接搜索群号进群。
+ * 抖音群 1 群已满员（保留展示并标注），新成员请进抖音 2 群。抖音群二维码有有效期，
+ * 过期后页面会提示直接搜索群号进群。
  */
 export interface ChatGroup {
   /** 平台名，同时用作卡片标签 */
@@ -20,18 +21,20 @@ export interface ChatGroup {
   expiresAt?: string;
   /** 群号怎么搜（过期提示用） */
   searchHint: string;
+  /** 群已满员：卡片保留并标注，不再引导新成员加入 */
+  full?: boolean;
 }
 
 export const OFFICIAL_GROUPS: ChatGroup[] = [
   {
     platform: "抖音",
-    name: "算力下乡服务区",
-    number: "699419410852",
-    qr: "/images/douyin-group.png",
-    qrAlt: "算力下乡服务区抖音群二维码",
+    name: "算力下乡服务区 2 群",
+    number: "933994499860",
+    qr: "/images/douyin-group-2.png",
+    qrAlt: "算力下乡服务区 2 群抖音群二维码",
     howto: "打开抖音 → 搜索页扫一扫；也可以直接搜索群号。",
-    expiresAt: "2027-01-06",
-    searchHint: "打开抖音搜索群号 699419410852，或私信小白龙 Mars 要新码。",
+    expiresAt: "2027-01-07",
+    searchHint: "打开抖音搜索群号 933994499860，或私信小白龙 Mars 要新码。",
   },
   {
     platform: "QQ",
@@ -41,6 +44,17 @@ export const OFFICIAL_GROUPS: ChatGroup[] = [
     qrAlt: "算力下乡服务区 QQ 群二维码",
     howto: "打开 QQ → 扫一扫；也可以搜索群号申请加入。",
     searchHint: "打开 QQ 搜索群号 1129781756。",
+  },
+  {
+    platform: "抖音",
+    name: "算力下乡服务区 1 群",
+    number: "699419410852",
+    qr: "/images/douyin-group.png",
+    qrAlt: "算力下乡服务区 1 群抖音群二维码（已满员）",
+    howto: "这个群已经满了，请扫「算力下乡服务区 2 群」的二维码，或搜索群号 933994499860。",
+    expiresAt: "2027-01-06",
+    searchHint: "打开抖音搜索群号 933994499860（2 群）。",
+    full: true,
   },
 ];
 

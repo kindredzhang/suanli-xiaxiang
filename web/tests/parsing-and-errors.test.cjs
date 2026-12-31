@@ -274,14 +274,26 @@ test("temporary comment fallback expires five minutes after the last successful 
 });
 
 test("group QR expiry follows Beijing end-of-day boundary", () => {
-  const douyin = OFFICIAL_GROUPS.find((g) => g.platform === "抖音");
+  const douyin = OFFICIAL_GROUPS.find((g) => g.platform === "抖音" && !g.full);
   const qq = OFFICIAL_GROUPS.find((g) => g.platform === "QQ");
   assert.ok(douyin && douyin.expiresAt);
   assert.ok(qq && !qq.expiresAt);
 
   assert.equal(isGroupQrExpired(douyin, new Date(`${douyin.expiresAt}T23:59:59.999+08:00`)), false);
-  assert.equal(isGroupQrExpired(douyin, new Date("2027-01-07T00:00:00.000+08:00")), true);
+  assert.equal(isGroupQrExpired(douyin, new Date("2027-01-08T00:00:00.000+08:00")), true);
   assert.equal(isGroupQrExpired(qq, new Date("2099-01-01T00:00:00Z")), false);
-  assert.equal(formatExpiry("2027-01-06"), "2027 年 1 月 6 日");
+  assert.equal(formatExpiry("2027-01-07"), "2027 年 1 月 7 日");
   assert.equal(formatExpiry("invalid"), "invalid");
+});
+
+test("full douyin group stays listed and the new group is the active one", () => {
+  const active = OFFICIAL_GROUPS.filter((g) => g.platform === "抖音" && !g.full);
+  const full = OFFICIAL_GROUPS.filter((g) => g.full);
+  assert.equal(active.length, 1);
+  assert.equal(active[0].number, "933994499860");
+  assert.equal(active[0].expiresAt, "2027-01-07");
+  assert.equal(active[0].qr, "/images/douyin-group-2.png");
+  assert.equal(full.length, 1);
+  assert.equal(full[0].number, "699419410852");
+  assert.equal(full[0].qr, "/images/douyin-group.png");
 });

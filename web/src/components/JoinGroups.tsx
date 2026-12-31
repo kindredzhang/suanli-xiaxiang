@@ -76,26 +76,34 @@ export function JoinGroups({ onBack }: { onBack: () => void }) {
         <div className="join-grid">
           {OFFICIAL_GROUPS.map((g) => {
             const expired = now ? isGroupQrExpired(g, now) : false;
+            const full = Boolean(g.full);
             return (
-              <article className="join-card" key={g.platform}>
+              <article className={`join-card${full ? " is-full" : ""}`} key={g.number}>
                 <header className="join-card-head">
                   <span className={`join-tag ${g.platform === "抖音" ? "douyin" : "qq"}`}>{g.platform}群</span>
                   <h2>{g.name}</h2>
+                  {full ? <span className="join-full-badge">已满员</span> : null}
                 </header>
-                <div className={`join-qr${expired ? " expired" : ""}`}>
+                <div className={`join-qr${expired || full ? " expired" : ""}`}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={g.qr} alt={g.qrAlt} width={220} height={220} />
-                  {expired ? <span className="join-qr-mask">二维码已过期</span> : null}
+                  {full ? (
+                    <span className="join-qr-mask full">已满员</span>
+                  ) : expired ? (
+                    <span className="join-qr-mask">二维码已过期</span>
+                  ) : null}
                 </div>
                 <p className="join-howto">{g.howto}</p>
                 <div className="join-number-row">
                   <span className="join-number-label">群号</span>
                   <code className="join-number">{g.number}</code>
-                  <button type="button" className="btn outline join-copy" onClick={() => void copy(g)}>
-                    {copied === g.number ? "已复制" : "复制群号"}
-                  </button>
+                  {full ? null : (
+                    <button type="button" className="btn outline join-copy" onClick={() => void copy(g)}>
+                      {copied === g.number ? "已复制" : "复制群号"}
+                    </button>
+                  )}
                 </div>
-                {g.expiresAt ? (
+                {g.expiresAt && !full ? (
                   <p className={`join-expiry${expired ? " is-expired" : ""}`}>
                     {expired
                       ? `二维码已于 ${formatExpiry(g.expiresAt)} 过期：${g.searchHint}`

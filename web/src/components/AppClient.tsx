@@ -339,7 +339,7 @@ export function AppClient() {
                       加入算力下乡服务区
                       <Icon name="arrow" size={15} />
                     </a>
-                    <span className="source-desc">{"官方" + OFFICIAL_GROUPS.map((g) => g.platform + "群").join(" · ") + " · 扫码或搜群号"}</span>
+                    <span className="source-desc">{"官方" + [...new Set(OFFICIAL_GROUPS.filter((g) => !g.full).map((g) => g.platform + "群"))].join(" · ") + " · 扫码或搜群号"}</span>
                   </p>
                   <p className="source-line">
                     <span className="source-tag secondary">贡献</span>
