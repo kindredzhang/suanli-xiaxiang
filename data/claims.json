@@ -72,20 +72,20 @@
     "through": 8226631390
   },
   "31": {
-    "count": 9,
+    "count": 10,
     "holders": [],
     "issueId": 7401294777,
     "limit": 2,
-    "open": true,
-    "through": 8274127109
+    "open": false,
+    "through": 8281768039
   },
   "43": {
-    "count": 6,
+    "count": 7,
     "holders": [],
     "issueId": 7405876728,
     "limit": 2,
-    "open": true,
-    "through": 8257893787
+    "open": false,
+    "through": 8281772889
   },
   "44": {
     "count": 3,
