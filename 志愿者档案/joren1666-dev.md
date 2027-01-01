@@ -8,6 +8,8 @@
 
 ## 后续参与的社区求助
 
+在[知知 #17 的成片与工作流评审](https://github.com/wanhenger/suanli-xiaxiang/issues/17#issuecomment-8211164657)中，对照第一集成片和脱敏快照，给出声音与口型、换装重影、主持人表演和发布前复核等七方面建议。这次交付按评审记录，未实测观众留存。
+
 在[个人财务工作台 #26](https://github.com/wanhenger/suanli-xiaxiang/issues/26#issuecomment-8226038169)中，joren1666-dev 和其他志愿者协调分工，补充配置校验和无库测试，拆分前端逻辑，处理上传队列的中断恢复。两份 PR 均已合并。
 
 在[热电研究台 #25](https://github.com/wanhenger/suanli-xiaxiang/issues/25)中，首轮复测指出了容差临界值的问题。后续由 [pingan-hub 独立复现并提交修复](https://github.com/dkren821/thermoelectric-workbench/pull/2)。两人的 PR 按各自的提交和状态记录。

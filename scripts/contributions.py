@@ -20,6 +20,7 @@ STATES = {"MERGED": "已合并", "MANUAL": "手动采纳", "OPEN": "开放", "CL
 LOGIN = r"[A-Za-z0-9][A-Za-z0-9-]{0,38}"
 PROJECT = rf"https://github\.com/({LOGIN}/[A-Za-z0-9_.-]{{1,100}})"
 PR = re.compile(PROJECT + r"/pull/([1-9][0-9]{0,9})(?![a-zA-Z0-9_-])", re.I)
+COMMENT = re.compile(PROJECT + r"/issues/[1-9][0-9]{0,9}#issuecomment-([1-9][0-9]{0,19})(?![\w-])", re.I)
 CREDIT = re.compile(r"^### 希望怎样署名[？?][ \t]*\n\s*([^#\n]+)", re.M)
 PROJECT_FIELD = re.compile(r"^### 项目或原 Issue 链接[ \t]*\n(.*?)(?=^### |\Z)", re.M | re.S)
 
@@ -40,6 +41,10 @@ def links(text):
     for project, number in PR.findall(text):
         if project.lower() != REPO and int(number) <= 2147483647:
             yield (project.lower(), int(number))
+
+
+def feedback_ids(text):
+    return {(repo.lower(), cid) for repo, cid in COMMENT.findall(text)}
 
 
 def nickname(text, login):
@@ -66,6 +71,7 @@ class Registry:
         self.people = {}
         self.manual = set()
         self.review = set()
+        self.feedback = defaultdict(set)
         self.archives = {}
 
     def profile(self, path):
@@ -117,11 +123,22 @@ class Registry:
         number = int(issue["number"])
         person.issues.append(number)
         # Exclude the optional story field, which can refer to other people's work.
-        claims = set(links(body.split("\n### 最想分享的一件事")[0]))
+        parts = [body.split("\n### 最想分享的一件事")[0]]
         for comment in comments:
             if (comment.get("user") or {}).get("login", "").lower() == user:
-                claims.update(links(comment.get("body") or ""))
-        if not claims and not person.hidden:
+                parts.append(comment.get("body") or "")
+        text = "\n".join(parts)
+        claims = set(links(text))
+        # Evidence on a PR row is often repeated in a follow-up comment.
+        feedback, supporting = set(), set()
+        for line in text.splitlines():
+            if not line.lstrip().startswith(">"):
+                target = supporting if PR.search(line) else feedback
+                target.update(feedback_ids(line))
+        feedback.difference_update(supporting)
+        if feedback:
+            self.feedback[user, "登记", number].update(feedback)
+        elif not claims and not person.hidden:
             self.review.add(f"[登记 #{number}]({HOME}/issues/{number}) 需要人工核对清单或非 PR 贡献。")
         person.claims.update(claims)
 
@@ -136,10 +153,14 @@ class Registry:
                 continue
             body = "\n".join(line for line in (comment.get("body") or "").splitlines()
                              if not line.lstrip().startswith(">"))
-            for key in links(body):
-                if key[0] == project:
-                    person = self.people.setdefault(login.lower(), Volunteer(login))
-                    person.replies[key].add((int(issue["number"]), int(comment["id"])))
+            delivered = {key for key in links(body) if key[0] == project}
+            number = int(issue["number"])
+            command, _, note = body.strip().partition("\n")
+            if command.strip() == "/完成" and note.strip() and not delivered:
+                self.feedback[login.lower(), "求助", number].add((REPO, str(comment["id"])))
+            for key in delivered:
+                person = self.people.setdefault(login.lower(), Volunteer(login))
+                person.replies[key].add((number, int(comment["id"])))
 
     def collect(self, root):
         for path in sorted((root / PROFILES).glob("*.md")):
@@ -361,7 +382,7 @@ def verify(registry, upstream, known):
     return by_user, total
 
 
-def other_contributions(report):
+def other_rows(report):
     rows = report.split("## 通过其他方式交付的贡献\n", 1)[1].split("\n## ", 1)[0]
     for line in rows.splitlines():
         if not line.startswith("| ["):
@@ -373,7 +394,32 @@ def other_contributions(report):
             raise ValueError("Check the contributor and upstream links in the non-PR table")
         if project.group(1).lower() == REPO:
             raise ValueError("List main repository work under 社区建设")
-        yield user.group(1).lower(), project.group(1).lower()
+        yield user.group(1).lower(), project.group(1).lower(), line
+
+
+def other_contributions(report):
+    for user, project, _ in other_rows(report):
+        yield user, project
+
+
+def review_notes(registry, report):
+    """Only curated records resolve prompts. A link alone never grants credit."""
+    notes = set(registry.review)
+    known = defaultdict(set)
+    for user, (_, text) in registry.archives.items():
+        known[user].update(feedback_ids(without_registration(text)))
+    for user, _, line in other_rows(report):
+        known[user].update(feedback_ids(line))
+    pending = defaultdict(set)
+    for (user, kind, number), evidence in registry.feedback.items():
+        person = registry.people.get(user)
+        if person and person.hidden:
+            continue
+        pending[kind, number].update(evidence - known[user])
+    for (kind, number), ids in pending.items():
+        if ids:
+            notes.add(f"[{kind} #{number}]({HOME}/issues/{number}) 有 {len(ids)} 条非 PR 交付线索待核对。")
+    return notes
 
 
 def community_contributions(report):
@@ -467,8 +513,9 @@ def render(registry, upstream, report, readme, wall=None):
         refs.extend(f"[#{n}]({HOME}/issues/{n})" for n in person.issues)
         stats = counts(by_user[user]) if by_user[user] else "— | — | — | — | —"
         overview.append(f"| [{person.name}](https://github.com/{user}) | {' · '.join(refs)} | {stats} |")
-    if registry.review:
-        overview.extend(["", "### 待人工核对", ""] + ["- " + item for item in sorted(registry.review)])
+    notes = review_notes(registry, report)
+    if notes:
+        overview.extend(["", "### 待人工核对", ""] + ["- " + item for item in sorted(notes)])
     report = section(report, "stats", "\n".join(overview))
     report = section(report, "progress", "\n\n".join(details))
     intro = (
@@ -503,7 +550,7 @@ def main():
     output, headline = render(registry, upstream, current[REPORT], current["README.md"], current[WALL])
     changed = [name for name in output if name not in current or output[name] != current[name]]
     result = "、".join(changed) if changed else "汇总已是最新，无需提交"
-    summary = [headline, result, *sorted(registry.review)]
+    summary = [headline, result, *sorted(review_notes(registry, current[REPORT]))]
     print("\n".join(summary))
     if os.environ.get("GITHUB_STEP_SUMMARY"):
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as handle:

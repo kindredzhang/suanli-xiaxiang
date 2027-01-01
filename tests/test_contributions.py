@@ -241,6 +241,52 @@ class RegistryTests(unittest.TestCase):
         self.r.issue(issue("https://github.com/Org/Project/issues/1"), [])
         self.assertTrue(self.r.review)
 
+    def test_mixed_registration_only_prompts_for_separate_author_evidence(self):
+        link = "https://github.com/org/project/issues/3#issuecomment-"
+        form = issue(f"{URL} {link}1\n{link}2\n### 最想分享的一件事\n{link}3")
+        replies = [issue(f"{link}1\n{link}2\n{link}4\n> {link}5"), issue(link + "6", login="Bob")]
+        self.r.issue(form, replies)
+        out, _ = sync.render(self.r, live(), REPORT, HOME)
+        text = out[sync.REPORT]
+        self.assertIn("[登记 #3]", text)
+        self.assertIn("2 条非 PR 交付线索", text)
+        self.assertIn("2 项其他贡献", text)
+        self.assertNotIn(link, text)
+        self.assertEqual(self.r.keys(), [KEY])
+        recorded = REPORT.replace("/issues/3)", "/issues/3#issuecomment-2)")
+        self.r = sync.Registry()
+        self.profile(f"| 复测 | {link}4 |")
+        self.r.issue(form, replies)
+        out, _ = sync.render(self.r, live(), recorded, HOME)
+        self.assertNotIn("待人工核对", out[sync.REPORT])
+
+    def test_help_completion_prompts_without_granting_credit(self):
+        thread = issue("### 项目或原 Issue 链接\nOrg/Project", number=8)
+        self.r.help_replies(thread, [
+            dict(issue("/完成\r\n实测记录"), id=11),
+            dict(issue("/完成\n> 引用"), id=12),
+            dict(issue("/完成\n" + URL), id=13),
+            dict(issue("/完成\n记录"), id=14, user={"login": "worker", "type": "Bot"}),
+            dict(issue("已完成测试"), id=15),
+        ])
+        out, _ = sync.render(self.r, live(), REPORT, HOME)
+        self.assertIn("[求助 #8]", out[sync.REPORT])
+        self.assertIn("1 条非 PR 交付线索", out[sync.REPORT])
+        self.assertNotIn("实测记录", out[sync.REPORT])
+        proof = f"{sync.HOME}/issues/8#issuecomment-11"
+        recorded = REPORT.replace("preserved", proof)
+        out, _ = sync.render(self.r, live(), recorded, HOME)
+        self.assertNotIn("待人工核对", out[sync.REPORT])
+
+    def test_feedback_respects_credit_and_opt_out(self):
+        link = "https://github.com/Org/Project/issues/3#issuecomment-42"
+        self.r.issue(issue(link, login="Bob"), [])
+        out, _ = sync.render(self.r, {}, REPORT.replace("preserved", link), HOME)
+        self.assertIn("1 条非 PR 交付线索", out[sync.REPORT])
+        self.r.issue(issue("### 希望怎样署名？\n不展示", login="Bob"), [])
+        out, _ = sync.render(self.r, {}, REPORT, HOME)
+        self.assertNotIn("待人工核对", out[sync.REPORT])
+
     def test_verified_registration_creates_a_profile_only_once(self):
         self.r.issue(issue(URL + "\n### 希望怎样署名？\n\nAnn Lee"), [])
         out, _ = sync.render(self.r, live(), REPORT, HOME)

@@ -3,7 +3,7 @@
 [GitHub · wanhenger](https://github.com/wanhenger) · [志愿者荣誉墙](../志愿者荣誉墙.md) · [全体贡献](../贡献成果汇总.md)
 
 <!-- totals:start -->
-> [最新进度](../贡献成果汇总.md#prs-wanhenger) · 51 份上游 PR · 12 份已合并 · 1 份手动采纳 · 38 份开放
+> [最新进度](../贡献成果汇总.md#prs-wanhenger) · 51 份上游 PR · 17 份已合并 · 1 份手动采纳 · 33 份开放
 <!-- totals:end -->
 
 以下手写记录保留登记时的进度和验证条件。
@@ -99,7 +99,7 @@
 | [Awuqing/BackupX #244](https://github.com/Awuqing/BackupX/pull/244) | 开放 · [求助 #1](https://github.com/wanhenger/suanli-xiaxiang/issues/1#issuecomment-8241664371) |
 | [Jay1023CN/QuotaGlass #51](https://github.com/Jay1023CN/QuotaGlass/pull/51) | 已合并 · [求助 #24](https://github.com/wanhenger/suanli-xiaxiang/issues/24#issuecomment-8226231488) |
 | [li20240713/EQReply #28](https://github.com/li20240713/EQReply/pull/28) | 已合并 · [求助 #8](https://github.com/wanhenger/suanli-xiaxiang/issues/8#issuecomment-8241735700) |
-| [m668689/zhizhi #3](https://github.com/m668689/zhizhi/pull/3) | 开放 · [求助 #9](https://github.com/wanhenger/suanli-xiaxiang/issues/9#issuecomment-8241781895) |
-| [m668689/zhizhi #4](https://github.com/m668689/zhizhi/pull/4) | 开放 · [求助 #12](https://github.com/wanhenger/suanli-xiaxiang/issues/12#issuecomment-8241817887) |
-| [m668689/zhizhi #5](https://github.com/m668689/zhizhi/pull/5) | 开放 · [求助 #17](https://github.com/wanhenger/suanli-xiaxiang/issues/17#issuecomment-8241850934) |
+| [m668689/zhizhi #3](https://github.com/m668689/zhizhi/pull/3) | 已合并 · [求助 #9](https://github.com/wanhenger/suanli-xiaxiang/issues/9#issuecomment-8241781895) |
+| [m668689/zhizhi #4](https://github.com/m668689/zhizhi/pull/4) | 已合并 · [求助 #12](https://github.com/wanhenger/suanli-xiaxiang/issues/12#issuecomment-8241817887) |
+| [m668689/zhizhi #5](https://github.com/m668689/zhizhi/pull/5) | 已合并 · [求助 #17](https://github.com/wanhenger/suanli-xiaxiang/issues/17#issuecomment-8241850934) |
 <!-- registration:end -->
