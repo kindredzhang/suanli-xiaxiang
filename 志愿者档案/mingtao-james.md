@@ -30,6 +30,6 @@
 | [rajchandra3/cgpa-calculator #42](https://github.com/rajchandra3/cgpa-calculator/pull/42) | 已合并 |
 | [sleiph/taroTI #13](https://github.com/sleiph/taroTI/pull/13) | 已合并 |
 | [SudoVim/automation-traverse #77](https://github.com/SudoVim/automation-traverse/pull/77) | 开放 |
-| [thissophie/mux-video-monitor #252](https://github.com/thissophie/mux-video-monitor/pull/252) | 开放 |
+| [thissophie/mux-video-monitor #252](https://github.com/thissophie/mux-video-monitor/pull/252) | 已合并 |
 | [Transport-for-the-North/caf.base #146](https://github.com/Transport-for-the-North/caf.base/pull/146) | 开放 |
 <!-- registration:end -->
