@@ -28,7 +28,9 @@ button,a{transition:background-color var(--time) var(--ease),color var(--time) v
 .nav a{display:flex;align-items:center;position:relative;white-space:nowrap;min-height:44px;font-size:var(--s-med);font-weight:500;color:#44524e}
 .nav a[aria-current]{color:var(--green);font-weight:650}
 .nav a[aria-current]::after{content:'';background:var(--bright);position:absolute;bottom:0;left:0;width:100%;height:3px;border-radius:4px 4px 0 0}
-.user{margin-left:auto;position:relative}
+.user{margin-left:auto;position:relative;display:flex;align-items:center;gap:var(--xl)}
+.join-link{display:inline-flex;align-items:center;gap:6px;min-height:44px;font-size:var(--s-sm);font-weight:600;white-space:nowrap;color:var(--deep)}
+.join-link:hover,.join-link[aria-current]{color:var(--green);text-decoration:underline;text-underline-offset:4px}
 .github{background:#19221f;color:white;min-height:40px;gap:9px;font:600 var(--s-sm)/1.5 var(--latin);padding-inline:var(--med)}.github img{filter:brightness(0) invert(1)}
 .account{font-family:var(--latin);min-height:44px;padding-inline:var(--xs);border-radius:var(--control)}.avatar{display:block;flex:none;border-radius:50%}
 .user-menu{position:absolute;right:0;top:calc(100% + 8px);width:168px;background:white;padding:6px;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--lift)}
@@ -77,7 +79,11 @@ h2,.page-heading{line-height:1.4;font-weight:750;color:var(--ink);font-size:var(
 @media(max-width:1250px){:root{--edge:4vw}.card{padding:var(--lg)}.cards{--od-gap:var(--med)}.gpu{right:0}.card-top{--od-gap:8px}.status{padding-inline:8px}}
 @media(max-width:1100px){.cards{--od-cols:2}.hero-inner{min-height:280px}.hero-actions{margin-top:var(--xl)}.gpu{right:-2%;width:42%;bottom:6%}.hero-copy p{max-width:53vw}.header{min-height:68px}}
 @media(max-width:880px){.hero-copy p{max-width:48vw;text-wrap:balance}.hero-inner{min-height:260px;padding-block:var(--xxl)}.wall-header{gap:var(--med)}.gpu{width:43%;bottom:10%}.filter{padding-inline:var(--sm)}.hero-actions .btn{font-size:var(--s-med);padding-inline:var(--med)}.hero h1{font-size:4.42vw}.header{gap:var(--xxl)}.nav{gap:var(--lg)}}
+@media(min-width:768px) and (max-width:960px){
+ .header,.user,.nav{column-gap:var(--med)}
+}
 @media(max-width:767px){
+ .user{gap:var(--sm)}.join-link{font-size:var(--s-xs)}
  :root{--edge:var(--lg);--s-display:clamp(28px,6.7vw,36px)}
  .header{display:grid;grid-template-columns:1fr auto;grid-template-rows:64px auto;gap:0 var(--xs)}
  .brand{font-size:20px;gap:var(--xs)}.brand img{width:31px}.user{grid-area:1/2}.github{font-size:var(--s-xs);padding-inline:var(--sm);min-height:44px}
@@ -91,4 +97,7 @@ h2,.page-heading{line-height:1.4;font-weight:750;color:var(--ink);font-size:var(
 }
 @media(max-width:420px){:root{--edge:var(--med)}.card{padding-inline:var(--med)}.hero h1{font-size:7.45vw}.hero-copy p{max-width:20em}.hero-actions .btn{padding-inline:12px;gap:6px;font-size:var(--s-sm)}.status{font-size:12px}.card-foot{gap:var(--xs)}}
 @media(max-width:355px){:root{--edge:var(--sm)}.hero-actions{gap:8px}.hero-actions .btn{padding-inline:10px}.github{gap:5px;padding-inline:8px}.brand{font-size:18px}.header{gap:0}.account{font-size:var(--s-sm)}}
+@media(max-width:374px){
+ .user{gap:var(--xs)}.join-link{gap:4px}.github{padding-inline:var(--xs)}
+}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}.card:hover{transform:none}}
