@@ -3,7 +3,7 @@
 [GitHub · lunaBack](https://github.com/lunaBack) · [志愿者荣誉墙](../志愿者荣誉墙.md) · [贡献汇总](../贡献成果汇总.md#prs-lunaback)
 
 <!-- totals:start -->
-> [最新进度](../贡献成果汇总.md#prs-lunaback) · 15 份上游 PR · 13 份已合并 · 2 份开放
+> [最新进度](../贡献成果汇总.md#prs-lunaback) · 16 份上游 PR · 13 份已合并 · 3 份开放
 <!-- totals:end -->
 
 ## 让求助墙在 GitHub 暂时不可用时也能指路
@@ -26,6 +26,7 @@
 | [Awuqing/BackupX #245](https://github.com/Awuqing/BackupX/pull/245) | 开放 · [求助 #1](https://github.com/wanhenger/suanli-xiaxiang/issues/1#issuecomment-8242824695) |
 | [dkren821/thermoelectric-workbench #3](https://github.com/dkren821/thermoelectric-workbench/pull/3) | 已合并 · [求助 #25](https://github.com/wanhenger/suanli-xiaxiang/issues/25#issuecomment-8228633343) |
 | [Jay1023CN/QuotaGlass #53](https://github.com/Jay1023CN/QuotaGlass/pull/53) | 已合并 · [求助 #24](https://github.com/wanhenger/suanli-xiaxiang/issues/24#issuecomment-8230607150) |
+| [Jay1023CN/QuotaGlass #72](https://github.com/Jay1023CN/QuotaGlass/pull/72) | 开放 · [求助 #56](https://github.com/wanhenger/suanli-xiaxiang/issues/56#issuecomment-8307623984) |
 | [kkloas/astrbot_plugin_name_fight #4](https://github.com/kkloas/astrbot_plugin_name_fight/pull/4) | 已合并 · [求助 #31](https://github.com/wanhenger/suanli-xiaxiang/issues/31#issuecomment-8242981890) |
 | [li20240713/EQReply #23](https://github.com/li20240713/EQReply/pull/23) | 已合并 · [求助 #8](https://github.com/wanhenger/suanli-xiaxiang/issues/8#issuecomment-8228801648) |
 | [li20240713/EQReply #24](https://github.com/li20240713/EQReply/pull/24) | 已合并 |
