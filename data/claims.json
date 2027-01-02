@@ -139,6 +139,22 @@
     "open": true,
     "through": 8302207205
   },
+  "58": {
+    "count": 0,
+    "holders": [],
+    "issueId": 7447935024,
+    "limit": 2,
+    "open": true,
+    "through": 0
+  },
+  "59": {
+    "count": 0,
+    "holders": [],
+    "issueId": 7447935210,
+    "limit": 2,
+    "open": true,
+    "through": 0
+  },
   "8": {
     "count": 7,
     "holders": [],
