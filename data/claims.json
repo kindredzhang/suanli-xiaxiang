@@ -1,18 +1,11 @@
 {
   "1": {
-    "count": 16,
-    "holders": [
-      {
-        "comment": 8307643491,
-        "expires": "2027-01-05T13:12:58Z",
-        "login": "aphelions777",
-        "userId": 376624399
-      }
-    ],
+    "count": 17,
+    "holders": [],
     "issueId": 7360926329,
     "limit": 2,
     "open": true,
-    "through": 8307643491
+    "through": 8307674316
   },
   "12": {
     "count": 6,
