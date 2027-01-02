@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   CLAIM_BOARD_URL,
   CONTRIBUTION_FORM_URL,
@@ -82,7 +82,7 @@ function ext(href: string): { href: string; target: string; rel: string } {
   return { href, target: "_blank", rel: "noopener noreferrer" };
 }
 
-export function AppClient() {
+export function AppClient({ stats, stories }: { stats: ReactNode; stories: ReactNode }) {
   const [requests, setRequests] = useState<HelpRequest[]>([]);
   const [meta, setMeta] = useState<{ sourceError: string | null; githubCount: number; siteCount: number }>({
     sourceError: null,
@@ -178,6 +178,10 @@ export function AppClient() {
             <a {...ext(CONTRIBUTIONS_URL)}>贡献成果</a>
           </nav>
           <div className="user" id="user">
+            <a className="join-link" href="#join" aria-current={route.page === "join" ? "page" : undefined}
+              onClick={(e) => { e.preventDefault(); go("join"); }}>
+              <Icon name="comment" size={17} /> 加入群聊
+            </a>
             <a className="btn github" {...ext(MAIN_REPO_URL)} aria-label={`在 GitHub 打开算力下乡主仓库 ${MAIN_REPO}`}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/images/github.svg" alt="" width="20" height="20" />
@@ -214,6 +218,8 @@ export function AppClient() {
                 <img className="gpu" src="/images/gpu.png" alt="一张带着爱心来串门的像素显卡" width="190" height="108" />
               </div>
             </section>
+
+            {stats}
 
             <section className="wall wrap" id="wall" aria-labelledby="wall-title">
               <div className="wall-header">
@@ -322,6 +328,8 @@ export function AppClient() {
                 </p>
               )}
             </section>
+
+            {stories}
 
             <section className="wrap source" id="source" aria-labelledby="source-title">
               <div className="panel source-card">
