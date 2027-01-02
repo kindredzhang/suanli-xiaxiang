@@ -126,7 +126,7 @@
     "through": 8305734534
   },
   "56": {
-    "count": 6,
+    "count": 7,
     "holders": [
       {
         "comment": 8298265423,
@@ -139,18 +139,12 @@
         "expires": "2027-01-05T11:50:41Z",
         "login": "zmk0520",
         "userId": 301686746
-      },
-      {
-        "comment": 8306966450,
-        "expires": "2027-01-05T12:36:17Z",
-        "login": "aphelions777",
-        "userId": 376624399
       }
     ],
     "issueId": 7442154848,
     "limit": 3,
     "open": true,
-    "through": 8306966450
+    "through": 8307033843
   },
   "58": {
     "count": 0,
