@@ -3,7 +3,7 @@
 [GitHub · lunaBack](https://github.com/lunaBack) · [志愿者荣誉墙](../志愿者荣誉墙.md) · [贡献汇总](../贡献成果汇总.md#prs-lunaback)
 
 <!-- totals:start -->
-> [最新进度](../贡献成果汇总.md#prs-lunaback) · 15 份上游 PR · 12 份已合并 · 3 份开放
+> [最新进度](../贡献成果汇总.md#prs-lunaback) · 15 份上游 PR · 13 份已合并 · 2 份开放
 <!-- totals:end -->
 
 ## 让求助墙在 GitHub 暂时不可用时也能指路
@@ -37,5 +37,5 @@
 | [li20240713/EQReply #32](https://github.com/li20240713/EQReply/pull/32) | 已合并 |
 | [li20240713/EQReply #33](https://github.com/li20240713/EQReply/pull/33) | 已合并 |
 | [li20240713/EQReply #35](https://github.com/li20240713/EQReply/pull/35) | 开放 |
-| [li20240713/EQReply #36](https://github.com/li20240713/EQReply/pull/36) | 开放 |
+| [li20240713/EQReply #36](https://github.com/li20240713/EQReply/pull/36) | 已合并 |
 <!-- registration:end -->
