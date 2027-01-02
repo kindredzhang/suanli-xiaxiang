@@ -111,19 +111,12 @@
     "through": 8280601414
   },
   "54": {
-    "count": 3,
-    "holders": [
-      {
-        "comment": 8298011894,
-        "expires": "2027-01-05T03:39:35Z",
-        "login": "pingan-hub",
-        "userId": 154671137
-      }
-    ],
+    "count": 4,
+    "holders": [],
     "issueId": 7430781172,
     "limit": 2,
     "open": true,
-    "through": 8298079906
+    "through": 8302310433
   },
   "56": {
     "count": 3,
