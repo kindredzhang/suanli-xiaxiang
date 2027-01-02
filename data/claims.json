@@ -40,12 +40,19 @@
     "through": 8210927666
   },
   "17": {
-    "count": 4,
-    "holders": [],
+    "count": 5,
+    "holders": [
+      {
+        "comment": 8306267107,
+        "expires": "2027-01-05T11:56:39Z",
+        "login": "zmk0520",
+        "userId": 301686746
+      }
+    ],
     "issueId": 7377648322,
     "limit": 2,
     "open": true,
-    "through": 8246502276
+    "through": 8306267107
   },
   "24": {
     "count": 2,
