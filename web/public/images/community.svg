@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 20" shape-rendering="crispEdges">
+  <!-- 志愿者 -->
+  <g fill="#193e36">
+    <path d="M12 3h4v1h1v1h1v4h-1v1h-1v1h2v1h1v2h1v3H9v-5h2v-2h-1V9H9V5h1V4h2z"/>
+    <path fill="#7cccf4" d="M12 4h4v1h1v4h-1v1h-4V9h-1V5h1zm0 8h5v1h1v1h1v2h-7z"/>
+    <path d="M4 2h5v1h1v1h1v5h-1v1H9v1h2v1h2v2h1v5H0v-5h1v-2h2v-1h1v-1H3V9H2V4h1V3h1z"/>
+    <path fill="#66d996" d="M4 3h5v1h1v5H9v1H4V9H3V4h1zm-1 9h7v1h2v1h1v4H1v-4h1v-1h1z"/>
+    <path fill="#17976b" d="M9 5h1v4H9v1H4V9h4V8h1zm1 8h2v1h1v4H1v-1h9z"/>
+    <path fill="#e3ffcf" d="M4 4h3v1H5v2H4zm-1 9h3v1H4v2H3z"/>
+  </g>
+  <!-- 项目 -->
+  <g transform="translate(20)" fill="#4a3c25">
+    <path d="M2 3h6v1h1v1h8v1h1v3h2v4h-1v4h-1v1H1v-1H0V4h2z"/>
+    <path fill="#e39332" d="M1 5h1V4h6v1h1v1h8v2H3v4H2v4H1z"/>
+    <path fill="#fff8d6" d="M4 7h12v2H4z"/>
+    <path fill="#ffcd58" d="M4 9h15v4h-1v3h-1v1H2v-4h1v-3h1z"/>
+    <path fill="#ffed95" d="M4 9h14v1H5v1H4v2H3v-3h1z"/>
+    <path fill="#eba339" d="M17 12h1v4h-1v1H2v-1h14v-1h1z"/>
+  </g>
+  <!-- 上游 PR -->
+  <g transform="translate(40)" fill="#393256">
+    <path d="M3 1h4v1h1v1h1v4H8v1H7v4h1v1h1v4H8v1H7v1H3v-1H2v-1H1v-4h1v-1h1V8H2V7H1V3h1V2h1z"/>
+    <path d="M14 1h1v2h2v1h1v2h1v7h1v4h-1v1h-1v1h-5v-1h-1v-1h-1v-4h1v-1h1V9h1V8h-1V7h-1V6h-1V4h1V3h1V2h1z"/>
+    <path fill="#b9a1ff" d="M3 2h4v1h1v4H7v1H6v5h1v1h1v3H7v1H3v-1H2v-4h2V7H2V3h1zM14 3v1h2v1h1v1h1v7h1v4h-1v1h-5v-1h-1v-4h2v-1h1V6h-1v1h-1V6h-1V4h1V3z"/>
+    <path fill="#fffaff" d="M4 4h2v2H4zm0 10h2v2H4zm10 0h3v2h-3z"/>
+  </g>
+  <!-- 采纳 -->
+  <g transform="translate(60)">
+    <path fill="#502c3b" d="M3 3h5v1h1v1h2V4h1V3h5v1h1v1h1v6h-1v1h-1v1h-1v1h-1v1h-1v1h-1v1h-1v1h-1v1H9v-1H8v-1H7v-1H6v-1H5v-1H4v-1H3v-1H2v-1H1V5h1V4h1z"/>
+    <path fill="#ff797e" d="M3 4h5v1h1v1h2V5h1V4h5v1h1v6h-1v1h-1v1h-1v1h-1v1h-1v1h-1v1h-1v1H9v-1H8v-1H7v-1H6v-1H5v-1H4v-1H3v-1H2V5h1z"/>
+    <path fill="#dc445a" d="M17 6h1v5h-1v1h-1v1h-1v1h-1v1h-1v1h-1v1h-1v1H9v-1H8v-1h2v-1h2v-1h1v-1h1v-1h1v-1h1V9h1z"/>
+    <path fill="#ffefde" d="M4 5h3v1H5v2H4z"/>
+  </g>
+</svg>

@@ -33,12 +33,13 @@
 | 功能 | 说明 |
 | --- | --- |
 | 求助墙 | 按创建时间倒序，默认显示「求援中」。没有求援时可点「查看全部」。展开「新手指南」可查看认领和交付步骤 |
+| 社区成果 | 首屏展示志愿者、参与项目、提交 PR 和获采纳 PR 四项统计。求助墙下方的三个案例可直接打开原始 PR |
 | 卡片内容 | 展示项目、求助标题、希望得到的帮助（未填时用问题摘要）、名额、作者、原帖编号与评论数 |
 | 求助详情 | 展示求助模板的三段：问题 / 复现步骤、环境和已尝试的方法 / 希望得到什么帮助；读取原帖的一级评论只读展示 |
 | 原帖入口 | 卡片和详情页都有「原帖 #N / 看原帖 / 去原帖认领 / 评论 / 更新进度」，一律指向主仓库对应 Issue |
 | 主仓库入口 | 导航栏「发起求助 / 登记贡献 / 贡献成果」和右上角「主仓库」；首页底部主仓库卡片 + 「给主仓库求 Star」按钮 |
 | 两种来源 | 主仓库 Issue 标「主仓库 Issue」；网站早期数据库里已有的站内登记标「站内登记」，只读保留、一并展示（见下文「数据来源」） |
-| 加入群聊 | 首页底部卡片「群聊」一行 → `#join` 页：官方抖音群（2 群活跃，1 群已满员保留标注）/ QQ 群各一张卡片（二维码、群名、群号复制、进群方式）。群名、群号、二维码、有效期集中在 `src/lib/groups.ts`，改群只改这里；抖音群二维码有有效期（2 群到 2027-01-07），过期后页面自动变灰并提示改搜群号；`full: true` 的群显示「已满员」徽标和遮罩、不再引导加入 |
+| 加入群聊 | 右上角「加入群聊」或首页底部卡片「群聊」一行 → `#join` 页：官方抖音群（2 群活跃，1 群已满员保留标注）/ QQ 群各一张卡片（二维码、群名、群号复制、进群方式）。群名、群号、二维码、有效期集中在 `src/lib/groups.ts`，改群只改这里；抖音群二维码有有效期（2 群到 2027-01-07），过期后页面自动变灰并提示改搜群号；`full: true` 的群显示「已满员」徽标和遮罩、不再引导加入 |
 
 **v1 不直接写入 GitHub**：站内登记、评论、改状态的写入接口已停用（返回 `405 READ_ONLY`），发起求助等操作都在主仓库完成。
 
@@ -81,11 +82,13 @@ web/                      ← 本目录（主仓库的 web/）
 │   │       └── requests/[id]/comments/route.ts POST 已停用 405
 │   ├── components/
 │   │   ├── AppClient.tsx          客户端主组件：hash 路由（#home / #a/<id> / #join）+ 求助墙 + 详情/原帖评论（只读）
+│   │   ├── Community.tsx          首页成果统计与志愿者案例
 │   │   ├── JoinGroups.tsx         加入群聊页（#join）：官方抖音群 / QQ 群卡片、复制群号、二维码有效期提示
 │   │   ├── Icon.tsx               线性图标 + 像素头像
 │   │   └── time.ts                「刚刚 / N 分钟前 / N 小时前」
 │   └── lib/
 │       ├── repo.ts                主仓库地址与入口常量（求助表单 / 贡献登记 / 汇总 / 荣誉墙）
+│       ├── community.ts           读取主仓库汇总中的四项统计
 │       ├── groups.ts              官方群聊配置：群名 / 群号 / 二维码 / 有效期 / 满员标记 + 过期判断
 │       ├── github-issues.ts       主仓库 Issue → 求助：模板解析、状态映射、30~60s 内存/ISR 缓存
 │       ├── feed.ts                两种来源合并：主仓库 Issue（主）+ 站内登记（历史只读）
@@ -100,12 +103,18 @@ web/                      ← 本目录（主仓库的 web/）
 │       ├── 0001_init.sql          Better Auth 4 表 + requests + comments（历史）
 │       └── 0002_issue_optional.sql  issue_url / issue_number 改可空
 ├── scripts/migrate.mjs            应用 migrations/*.sql（_migrations 表记录，幂等）
-├── public/images/                 logo.svg github.svg gpu.png meadow.png
+├── public/images/                 logo.svg github.svg gpu.png meadow.png community.svg
 ├── .env.example
 └── README.md
 ```
 
 ## 数据来源与规则
+
+### 首页社区成果
+
+- 服务端只读取[主仓库贡献成果汇总](https://github.com/wanhenger/suanli-xiaxiang/blob/main/贡献成果汇总.md)中 `stats` 区段的首行。参与项目包含有非 PR 贡献的项目，获采纳数包含手动采纳。即使从 Fork 部署，也沿用主仓库的统计口径。
+- 首页设置 5 分钟的再验证间隔。汇总请求超时（3 秒）、失败或字段不完整时隐藏统计栏，求助墙和案例仍可使用。
+- 案例由人工从[志愿者荣誉墙](https://github.com/wanhenger/suanli-xiaxiang/blob/main/志愿者荣誉墙.md)选取。更换案例时，请在 `src/components/Community.tsx` 中同步核对贡献者署名、内容和原始 PR 链接。
 
 ### 主仓库 `[求助]` Issue → 卡片
 
@@ -169,7 +178,7 @@ web/                      ← 本目录（主仓库的 web/）
 - **字体**：中文走 `PingFang SC / Microsoft YaHei / Noto Sans CJK`，拉丁字母走系统 UI 字体
 - **动效**：统一 `--time: 180ms ease-out`；卡片 hover 轻抬；`prefers-reduced-motion` 下全部关掉
 - **路由**：hash 路由 `#home` `#a/<id>`（`id` 为 `gh-<编号>` 或 `site-<id>`）
-- **加入群聊页**：`#join`（首页底部卡片「群聊」进入）——卡片并排（手机单列）：抖音 2 群、QQ 群是活跃群（平台标签 + 群名、220px 二维码、进群说明、群号 + 复制按钮、抖音码有效期提示），抖音 1 群已满员，保留卡片但虚线灰化、显示「已满员」徽标与遮罩、不放复制按钮；二维码图片 `public/images/douyin-group-2.png`（当前活跃）、`douyin-group.png`（1 群，满员保留）、`qq-group.png`，都已裁成纯码、保留白边（420×420）；底部「群满了 / 码失效了？」兜底卡片链到发起求助与主仓库
+- **加入群聊页**：`#join`（右上角「加入群聊」或首页底部「群聊」进入）——卡片并排（手机单列）：抖音 2 群、QQ 群是活跃群（平台标签 + 群名、220px 二维码、进群说明、群号 + 复制按钮、抖音码有效期提示），抖音 1 群已满员，保留卡片但虚线灰化、显示「已满员」徽标与遮罩、不放复制按钮；二维码图片 `public/images/douyin-group-2.png`（当前活跃）、`douyin-group.png`（1 群，满员保留）、`qq-group.png`，都已裁成纯码、保留白边（420×420）；底部「群满了 / 码失效了？」兜底卡片链到发起求助与主仓库
 - **主仓库卡片**：求助墙下方一张「算力下乡 · 赛博扶贫」卡片（`#source`）—— **主仓库** `wanhenger/suanli-xiaxiang` 排第一 + **官网站点** `mutualgrid.online` 排第二 + **贡献** 登记贡献 / 全体贡献汇总 / 志愿者荣誉墙，右边黑色「给主仓库求 Star」按钮指向主仓库
 
 首页首屏长这样（显卡 logo 就是上面那张 `public/images/gpu.png`）：
@@ -177,6 +186,8 @@ web/                      ← 本目录（主仓库的 web/）
 | 桌面 | 手机 |
 | --- | --- |
 | ![首页桌面版](docs/screenshot-home-desktop.png) | ![首页手机版](docs/screenshot-home-mobile.png) |
+
+![求助墙下方的三个志愿者案例，可点击查看原始 PR](docs/screenshot-home-community.png)
 
 > 截图放在 `docs/`：`screenshot-home-desktop.png`（1440 宽，首页 + 求助墙）、`screenshot-home-mobile.png`（390 宽）、`screenshot-detail.png`（求助详情页，如 #9）、`screenshot-join.png`（加入群聊页 #join）。
 

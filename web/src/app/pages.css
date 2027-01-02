@@ -140,6 +140,52 @@ input[aria-invalid=true],textarea[aria-invalid=true]{border-color:var(--error);o
   .filter{font-size:var(--s-xs)}
 }
 
+/* 首页成果统计和案例 */
+.community-stats{background:var(--white);border-bottom:1px solid var(--line)}
+.community-stats .wrap{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding-block:var(--lg)}
+.community-stats a{position:relative;display:flex;align-items:center;justify-content:center;gap:var(--med);color:var(--muted);font-size:var(--s-sm);line-height:1.5}
+.community-stats a+a::before{content:"";position:absolute;left:0;height:34px;border-left:1px solid var(--line)}
+.community-stats strong{display:block;font:750 28px/1.16 var(--latin);font-variant-numeric:tabular-nums;letter-spacing:-.025em;color:var(--headline)}
+.pixel-stat{width:40px;aspect-ratio:1;background:url(/images/community.svg) no-repeat left center / 400% 100%;image-rendering:pixelated}
+.pixel-stat.projects{background-position-x:33.333%}
+.pixel-stat.pulls{background-position-x:66.667%}
+.pixel-stat.accepted{background-position-x:100%}
+.community{border-top:1px solid var(--line);padding:var(--xxl) 0 48px}
+.community-heading,.story-meta{display:flex;align-items:center;justify-content:space-between;gap:var(--xs);flex-wrap:wrap}
+.community-heading{margin-bottom:var(--lg)}
+.community-heading h2{font-size:var(--s-h);color:var(--headline)}
+.community-heading .text-link{gap:4px;font-size:var(--s-sm);min-height:44px}
+.stories{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--lg)}
+.story{padding:var(--xl);border-radius:var(--radius);background:#e5f6ea;color:#116342}
+.story:nth-child(2){background:#e9f2ff;color:#2b5e99}
+.story:nth-child(3){background:#fff1da;color:#935316}
+.story-meta{font:500 var(--s-sm)/1.5 var(--latin)}
+.story-meta strong{margin-right:auto;font-size:var(--s-med)}
+.story h3{font-size:17px;line-height:1.5;color:var(--headline);margin-top:var(--med)}
+.story p{font-size:var(--s-sm);color:var(--text);line-height:1.75;margin-top:6px}
+.story:hover h3,.community-heading .text-link:hover{text-decoration:underline;text-underline-offset:4px}
+.community-stats a:hover,.community-stats a:hover strong{color:var(--deep)}
+@media(max-width:960px){
+  .stories{gap:var(--sm)}
+  .story{padding:var(--med)}
+  .community-stats a{gap:var(--xs)}
+}
+@media(max-width:767px){
+  .community-stats .wrap{padding-block:var(--sm)}
+  .community-stats a{font-size:12px;gap:6px}
+  .community-stats strong{font-size:21px}
+  .pixel-stat{width:28px}
+  .community{padding:var(--lg) 0 var(--xxl)}
+  .community-heading{margin-bottom:var(--sm)}
+  .community-heading h2{font-size:var(--s-xl)}
+  .stories{grid-template-columns:1fr}
+  .story h3{margin-top:var(--xs)}
+}
+@media(max-width:530px){
+  .community-stats a{flex-direction:column;gap:4px;text-align:center}
+  .community-stats a+a::before{height:28px}
+}
+
 /* ── 加入群聊页（#join）────────────────────────────────────────────────────── */
 .join{max-width:960px}
 .join .intro{margin-bottom:var(--xl)}

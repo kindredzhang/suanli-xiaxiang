@@ -13,7 +13,8 @@
 | [datalayer/jupyter-mcp-tools #16](https://github.com/datalayer/jupyter-mcp-tools/pull/16) | 开放 |
 | [drusifer/zipmt #7](https://github.com/drusifer/zipmt/pull/7) | 开放 |
 | [felixleopold/obsidian-code-suite #114](https://github.com/felixleopold/obsidian-code-suite/pull/114) | 开放 |
-| [filipchristiansen/mkdocs-source-links #196](https://github.com/filipchristiansen/mkdocs-source-links/pull/196) | 开放 |
-| [mprpic/mdlint #84](https://github.com/mprpic/mdlint/pull/84) | 开放 |
+| [filipchristiansen/mkdocs-source-links #196](https://github.com/filipchristiansen/mkdocs-source-links/pull/196) | 已合并 |
+| [guido-s/metasens #4](https://github.com/guido-s/metasens/pull/4) | 开放 |
+| [mprpic/mdlint #84](https://github.com/mprpic/mdlint/pull/84) | 关闭未采纳 |
 | [sbender9/signalk-fusion-stereo #34](https://github.com/sbender9/signalk-fusion-stereo/pull/34) | 开放 |
 <!-- registration:end -->
