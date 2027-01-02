@@ -168,6 +168,14 @@
     "open": true,
     "through": 0
   },
+  "60": {
+    "count": 0,
+    "holders": [],
+    "issueId": 7449004862,
+    "limit": 2,
+    "open": true,
+    "through": 0
+  },
   "8": {
     "count": 7,
     "holders": [],
