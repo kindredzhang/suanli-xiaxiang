@@ -153,12 +153,12 @@
     "through": 8307350753
   },
   "58": {
-    "count": 0,
+    "count": 1,
     "holders": [],
     "issueId": 7447935024,
     "limit": 2,
-    "open": true,
-    "through": 0
+    "open": false,
+    "through": 8307394310
   },
   "59": {
     "count": 0,
